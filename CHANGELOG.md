@@ -6,6 +6,10 @@ to crates.io on 2026-10-12** (the PM read `yanked=false` back); crates.io also l
 yanked (read from the registry API on 2026-10-14), though their entries below still say "proposed"; 0.3.0 - 0.6.2 were not published, and none of these is
 recorded here as tagged on GitHub: the earlier ones are the versions of `main` at each merge.
 
+## 0.48.15 - 2026-12-05 (proposed, additive)
+
+One reviewed SEC-002 waiver for a made-up test literal in ThinkersJournal/AlarmAnt (`src/pcclient.rs`, commit 07a8ff29).
+
 ## 0.48.14 - 2026-11-27 (proposed, Additive: own portfolio gate pinned to 25097bf)
 
 **This repository's own portfolio check now runs the 0.48.12 workflow.** `ci.yml` calls `portfolio.yml` at 25097bf (#386, installs 0.48.12) instead of ab618d4 (0.48.9). CI only; no rule, option or exit code changes.
