@@ -272,6 +272,7 @@ mod tests {
                 "55137e13b0e919945149a3ff53832735cf7724c1:src/tokens/keyring.rs:private-key:67",
                 "d9b3937c7c454a3e92935924327977472a73c322:src/tokens/keyring.rs:private-key:67",
                 "07a8ff29bd706e74f2108e51c834a44ec366aeea:src/pcclient.rs:generic-api-key:244",
+                "bc718a35bf6427e0da459f205a6806d2f4776a80:tests/gnap_rs_first.rs:generic-api-key:18",
             ]
         );
     }
