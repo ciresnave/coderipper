@@ -271,6 +271,7 @@ mod tests {
                 "9ac77dcbf657de6f846dd3dc00b6e4358fb6a281:vulkane/src/safe/physical.rs:vault-service-token:680",
                 "55137e13b0e919945149a3ff53832735cf7724c1:src/tokens/keyring.rs:private-key:67",
                 "d9b3937c7c454a3e92935924327977472a73c322:src/tokens/keyring.rs:private-key:67",
+                "07a8ff29bd706e74f2108e51c834a44ec366aeea:src/pcclient.rs:generic-api-key:244",
             ]
         );
     }
