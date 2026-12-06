@@ -6,6 +6,10 @@ to crates.io on 2026-10-12** (the PM read `yanked=false` back); crates.io also l
 yanked (read from the registry API on 2026-10-14), though their entries below still say "proposed"; 0.3.0 - 0.6.2 were not published, and none of these is
 recorded here as tagged on GitHub: the earlier ones are the versions of `main` at each merge.
 
+## 0.48.17 - 2026-12-05 (proposed, Fix)
+
+**Portfolio installs 0.48.16.** `CODERIPPER_VERSION` in `.github/workflows/portfolio.yml` moves from 0.48.12 to 0.48.16, so callers pinned to a current commit install the current CodeRipper; unblocks auth-framework#524.
+
 ## 0.48.16 - 2026-12-05 (proposed, Fix)
 
 **One reviewed SEC-002 waiver for an RFC 9635 example token.** `ciresnave/auth-framework` commit `bc718a35`, `tests/gnap_rs_first.rs` line 18, rule `generic-api-key`: the RFC 9635 section 9.1 example access token, confirmed against the RFC by the PM 2026-12-06. Reviewer `pm`, expires 2027-03-06. Unblocks auth-framework#524.
