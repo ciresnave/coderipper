@@ -92,8 +92,52 @@ fn coderipper(tools: &Path) -> Command {
     cmd
 }
 
+/// How many times a scan is tried when osv.dev could not be reached; after this many the last answer stands and the test fails.
+const ATTEMPTS: u32 = 3;
+
+/// True when the text says osv.dev (or the network on the way to it) could not be reached: a transient the test did not cause.
+/// Nothing else is retried: a wrong answer from a reachable osv.dev fails at once.
+fn unreachable(text: &str) -> bool {
+    let t = text.to_ascii_lowercase();
+    [
+        "no such host",
+        "connection refused",
+        "connection reset",
+        "i/o timeout",
+        "tls handshake timeout",
+        "context deadline exceeded",
+        "temporary failure in name resolution",
+        "network is unreachable",
+        "dial tcp",
+        "api.osv.dev",
+    ]
+    .iter()
+    .any(|needle| t.contains(needle))
+}
+
+/// Runs `attempt` (the real tool, the real network) up to `ATTEMPTS` times, again only while its stderr or stdout says osv.dev
+/// was unreachable, pausing a little longer each time. No skip: the last answer is returned whatever it is.
+fn retry_when_unreachable(
+    mut attempt: impl FnMut() -> (i32, String, String),
+) -> (i32, String, String) {
+    let mut answer = attempt();
+    for n in 1..ATTEMPTS {
+        if !(unreachable(&answer.2) || unreachable(&answer.1)) {
+            break;
+        }
+        eprintln!("osv.dev unreachable (attempt {n} of {ATTEMPTS}); retrying");
+        std::thread::sleep(std::time::Duration::from_secs(u64::from(n) * 5));
+        answer = attempt();
+    }
+    answer
+}
+
 /// `coderipper check <rule> --profile extended --message-format json --project <project>`: exit code, stdout, stderr.
 fn run_json(rule: &str, project: &Path) -> (i32, String, String) {
+    retry_when_unreachable(|| run_json_once(rule, project))
+}
+
+fn run_json_once(rule: &str, project: &Path) -> (i32, String, String) {
     let out = coderipper(tools_dir())
         .args([
             "check",
@@ -122,6 +166,31 @@ fn findings(stdout: &str) -> Vec<serde_json::Value> {
         .filter(|l| l.contains("coderipper-finding"))
         .map(|l| serde_json::from_str(l).unwrap())
         .collect()
+}
+
+#[test]
+fn only_an_unreachable_osv_dev_is_retried_and_only_a_bounded_number_of_times() {
+    assert!(unreachable(
+        "Post \"https://api.osv.dev/v1/querybatch\": dial tcp: lookup api.osv.dev: no such host"
+    ));
+    assert!(unreachable("read tcp 10.0.0.1:1->1.2.3.4:443: i/o timeout"));
+    assert!(!unreachable(
+        "could not read package-lock.json: invalid character"
+    ));
+    // a wrong answer is returned at once
+    let mut calls = 0;
+    let got = retry_when_unreachable(|| {
+        calls += 1;
+        (1, String::new(), "wrong result".to_string())
+    });
+    assert_eq!((calls, got.0), (1, 1));
+    // an unreachable osv.dev is retried to the bound and then the failure stands (no skip)
+    let mut calls = 0;
+    let got = retry_when_unreachable(|| {
+        calls += 1;
+        (3, String::new(), "dial tcp: no such host".to_string())
+    });
+    assert_eq!((calls, got.0), (ATTEMPTS, 3));
 }
 
 #[test]
