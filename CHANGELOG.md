@@ -6,6 +6,10 @@ to crates.io on 2026-10-12** (the PM read `yanked=false` back); crates.io also l
 yanked (read from the registry API on 2026-10-14), though their entries below still say "proposed"; 0.3.0 - 0.6.2 were not published, and none of these is
 recorded here as tagged on GitHub: the earlier ones are the versions of `main` at each merge.
 
+## 0.48.19 - 2026-12-06 (proposed, Fix)
+
+**Portfolio installs 0.48.18.** `CODERIPPER_VERSION` in `.github/workflows/portfolio.yml` moves from 0.48.16 to 0.48.18, the first release that carries the second auth-framework SEC-002 waiver (commit 4d5a2b61, coderipper#392); the waiver list is compiled into the binary. Unblocks auth-framework#525.
+
 ## 0.48.18 - 2026-12-06 (proposed, Fix)
 
 **One more reviewed SEC-002 waiver for the auth-framework RFC 9635 example token.** The same line (tests/gnap_rs_first.rs:18) is reported at the squash commit 4d5a2b61 on auth-framework main; line bytes are identical to the already-waived bc718a35. Same value, reviewer pm, expiry 2027-03-06.
