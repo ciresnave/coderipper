@@ -6,6 +6,10 @@ to crates.io on 2026-10-12** (the PM read `yanked=false` back); crates.io also l
 yanked (read from the registry API on 2026-10-14), though their entries below still say "proposed"; 0.3.0 - 0.6.2 were not published, and none of these is
 recorded here as tagged on GitHub: the earlier ones are the versions of `main` at each merge.
 
+## 0.48.20 - 2026-12-06 (proposed, Fix)
+
+**The real-osv-scanner tests retry when osv.dev is unreachable.** `tests/delegated_osv.rs` runs each scan up to three times, with a pause, but only while the tool's output says osv.dev or the network could not be reached; a wrong answer from a reachable osv.dev fails at once, and after the third try the failure stands (no skip, no `#[ignore]`). Test-only; no change to the shipped crate.
+
 ## 0.48.19 - 2026-12-06 (proposed, Fix)
 
 **Portfolio installs 0.48.18.** `CODERIPPER_VERSION` in `.github/workflows/portfolio.yml` moves from 0.48.16 to 0.48.18, the first release that carries the second auth-framework SEC-002 waiver (commit 4d5a2b61, coderipper#392); the waiver list is compiled into the binary. Unblocks auth-framework#525.
