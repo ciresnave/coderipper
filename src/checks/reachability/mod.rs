@@ -46,7 +46,7 @@ mod diagnostics;
 mod foreign;
 mod rescue;
 mod rewriter;
-mod rooted;
+pub(crate) mod rooted;
 mod sentinel;
 
 use crate::check::{Check, CheckContext, Network, Scope};

@@ -671,11 +671,12 @@ public_api_crates = [
 ### Judging reachability from declared entry points (`MOD-011` rooted mode)
 
 Opt-in. Build an index at the workspace root with `rust-analyzer scip .` (slow on a large workspace: about two hours once on
-a large one), then name it and your entry points in the `.coderipper.toml` of **the package being checked**:
+a large one), then name it and your entry points in the `.coderipper.toml` of the package, or of its workspace root (used when the
+package's declares nothing rooted; the two are not merged):
 
 ```toml
 [reachability]
-scip_index = "../index.scip"          # relative to the package
+scip_index = "../index.scip"          # relative to this file's directory
 [reachability.roots.realize]
 items = ["my_crate::engine::realize"]  # where the item is defined, not a re-export
 expects = ["my_crate::opt::fixpoint"]  # optional: functions this set should reach

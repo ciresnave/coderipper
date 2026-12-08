@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! The rooted mode of `MOD-011`: reachability from a **declared** set of entry points, over the path-resolved edges of a SCIP
-//! index the repository supplies. Opt-in through the repository's own `.coderipper.toml`:
+//! index the repository supplies. Opt-in through the repository's own `.coderipper.toml`, at the package or, when the package's
+//! declares nothing rooted, at its workspace root (`scip_index` is relative to the directory of the file that says it):
 //!
 //! ```toml
 //! [reachability]
@@ -31,6 +32,7 @@ use crate::finding::{Confidence, Finding, Location, Severity};
 use scip::{Document, Occurrence};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 use syn::spanned::Spanned;
 use syn::visit::Visit;
 
@@ -199,6 +201,48 @@ fn workspace_root(dir: &Path) -> PathBuf {
         .to_path_buf()
 }
 
+/// The rooted settings of the package at `package`, with the directory of the file that declares them: its own, else its
+/// workspace root's. The two are never merged.
+pub(crate) fn declared(package: &Path) -> anyhow::Result<Option<(ReachabilitySettings, PathBuf)>> {
+    let package = std::path::absolute(package)?;
+    let root = workspace_root(&package);
+    for dir in [package, root] {
+        let found = crate::config::read_file(&dir.join(crate::config::FILE_NAME), false)?
+            .and_then(|file| file.reachability)
+            .filter(|r| !r.roots.is_empty() || r.scip_index.is_some());
+        if let Some(settings) = found {
+            return Ok(Some((settings, dir)));
+        }
+    }
+    Ok(None)
+}
+
+/// The last index read, so that a run over several members parses it once. Keyed on the file's path, length and time.
+type Parsed = ((PathBuf, u64, std::time::SystemTime), Vec<Document>);
+static LAST_INDEX: std::sync::Mutex<Option<Parsed>> = std::sync::Mutex::new(None);
+
+fn documents(path: &Path, index: &str) -> anyhow::Result<Vec<Document>> {
+    let unreadable =
+        |e: std::io::Error| anyhow::anyhow!("cannot read the SCIP index `{index}`: {e}");
+    let meta = std::fs::metadata(path).map_err(unreadable)?;
+    let key = (
+        std::path::absolute(path)?,
+        meta.len(),
+        meta.modified().map_err(unreadable)?,
+    );
+    let mut last = LAST_INDEX
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    if let Some((_, docs)) = last.as_ref().filter(|(k, _)| *k == key) {
+        return Ok(docs.clone());
+    }
+    let bytes = std::fs::read(path).map_err(unreadable)?;
+    let docs = scip::parse(&bytes)
+        .map_err(|e| anyhow::anyhow!("`{index}` is not a readable SCIP index: {e}"))?;
+    *last = Some((key, docs.clone()));
+    Ok(docs)
+}
+
 /// The directory of the nearest `Cargo.toml` above `file`, when `file` is inside the workspace at `root`.
 fn owner<'a>(root: &Path, file: &'a Path) -> Option<&'a Path> {
     file.ancestors()
@@ -226,7 +270,7 @@ struct SourceDocument {
     own: bool,
     spans: Spans,
     lines: Vec<String>,
-    occurrences: Vec<Occurrence>,
+    occurrences: Arc<[Occurrence]>,
 }
 
 fn read_workspace(package: &Path, docs: Vec<Document>) -> anyhow::Result<Vec<SourceDocument>> {
@@ -546,11 +590,7 @@ pub(super) struct Analysis {
 
 /// The rooted mode as the check runs it: nothing unless the repository file declares roots or an index.
 pub(super) fn run(project_root: &std::path::Path) -> anyhow::Result<Analysis> {
-    let Some(settings) =
-        crate::config::read_file(&project_root.join(crate::config::FILE_NAME), false)?
-            .and_then(|file| file.reachability)
-            .filter(|r| !r.roots.is_empty() || r.scip_index.is_some())
-    else {
+    let Some((settings, base)) = declared(project_root)? else {
         return Ok(Default::default());
     };
     let project = project_root
@@ -558,13 +598,14 @@ pub(super) fn run(project_root: &std::path::Path) -> anyhow::Result<Analysis> {
         .map(|n| n.to_string_lossy().to_string())
         .unwrap_or_default();
     let sources = workspace_sources(project_root)?;
-    findings(project_root, &settings, &project, &sources)
+    findings(project_root, &base, &settings, &project, &sources)
 }
 
 /// The rooted findings, notes and item facts of the package at `package`, in a workspace whose members' `src` files are `sources` (relative
-/// to the workspace root); nothing when the settings declare no root set.
+/// to the workspace root); nothing when the settings declare no root set. `base` is the directory `scip_index` is relative to.
 pub(super) fn findings(
     package: &Path,
+    base: &Path,
     settings: &ReachabilitySettings,
     project: &str,
     sources: &[String],
@@ -582,10 +623,7 @@ pub(super) fn findings(
         )
     })?;
     let package = std::path::absolute(package)?;
-    let bytes = std::fs::read(package.join(index))
-        .map_err(|e| anyhow::anyhow!("cannot read the SCIP index `{index}`: {e}"))?;
-    let docs = scip::parse(&bytes)
-        .map_err(|e| anyhow::anyhow!("`{index}` is not a readable SCIP index: {e}"))?;
+    let docs = documents(&base.join(index), index)?;
     let files = read_workspace(&package, docs)?;
     anyhow::ensure!(
         files.iter().any(|f| f.own),

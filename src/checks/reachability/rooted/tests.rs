@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
-use super::{findings, symbol};
+use super::{declared, findings, symbol};
 use crate::allowlist::ReachabilitySettings;
 
 fn varint(mut v: u64, out: &mut Vec<u8>) {
@@ -96,7 +96,7 @@ fn run(occurrences: &[Occ], config: &str) -> anyhow::Result<Vec<String>> {
     std::fs::write(dir.path().join("index.scip"), index(occurrences))?;
     let settings: ReachabilitySettings = toml::from_str(config)?;
     let sources = ["src/lib.rs".to_string(), "src/jit.rs".to_string()];
-    let analysis = findings(dir.path(), &settings, "p", &sources)?;
+    let analysis = findings(dir.path(), dir.path(), &settings, "p", &sources)?;
     let (found, notes) = (analysis.findings, analysis.notes);
     assert!(
         notes
@@ -197,7 +197,14 @@ fn a_root_in_another_member_reaches_across_the_workspace() {
             &mut out,
         );
         std::fs::write(dir.path().join("index.scip"), out).unwrap();
-        let analysis = findings(&dir.path().join("lib"), &settings, "p", &[]).unwrap();
+        let analysis = findings(
+            &dir.path().join("lib"),
+            &dir.path().join("lib"),
+            &settings,
+            "p",
+            &[],
+        )
+        .unwrap();
         let (found, notes) = (analysis.findings, analysis.notes);
         let found: Vec<String> = found.into_iter().filter_map(|f| f.subject).collect();
         assert_eq!(found, expected, "call: {call}");
@@ -240,7 +247,7 @@ fn two_root_sets_are_compared_and_items_are_path_qualified() {
             occurrences.push((0, "fixpoint().", None));
         }
         std::fs::write(dir.path().join("index.scip"), index(&occurrences)).unwrap();
-        let analysis = findings(dir.path(), &settings, "p", &[]).unwrap();
+        let analysis = findings(dir.path(), dir.path(), &settings, "p", &[]).unwrap();
         let summaries: Vec<&str> = analysis.findings.iter().map(|f| &*f.summary).collect();
         let expected = "`my_crate::fixpoint` is expected from root set(s) realize";
         assert_eq!(
@@ -262,6 +269,24 @@ fn two_root_sets_are_compared_and_items_are_path_qualified() {
         "scip_index = \"index.scip\"\n[roots.jit]\nitems = [\"my_crate::jit\"]\nexpects = [\"my_crate::fixpont\"]\n",
     )
     .unwrap();
-    let error = findings(dir.path(), &misspelt, "p", &[]).unwrap_err();
+    let error = findings(dir.path(), dir.path(), &misspelt, "p", &[]).unwrap_err();
     assert!(error.to_string().contains("my_crate::fixpont"), "{error}");
+}
+
+#[test]
+fn the_workspace_file_serves_a_member_that_declares_nothing() {
+    let dir = tempfile::tempdir().unwrap();
+    let member = dir.path().join("lib");
+    std::fs::create_dir(&member).unwrap();
+    std::fs::write(dir.path().join("Cargo.toml"), "[workspace]\n").unwrap();
+    assert!(declared(&member).unwrap().is_none());
+    let file = |index: &str| format!("[reachability]\nscip_index = \"{index}\"\n");
+    std::fs::write(dir.path().join(".coderipper.toml"), file("root.scip")).unwrap();
+    let (settings, base) = declared(&member).unwrap().unwrap();
+    assert_eq!(settings.scip_index.as_deref(), Some("root.scip"));
+    assert_eq!(base, std::path::absolute(dir.path()).unwrap());
+    std::fs::write(member.join(".coderipper.toml"), file("own.scip")).unwrap();
+    let (settings, base) = declared(&member).unwrap().unwrap();
+    assert_eq!(settings.scip_index.as_deref(), Some("own.scip"));
+    assert_eq!(base, std::path::absolute(&member).unwrap());
 }

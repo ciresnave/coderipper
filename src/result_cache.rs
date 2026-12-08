@@ -110,14 +110,12 @@ pub(crate) fn through(
     Ok(verdict)
 }
 
-/// Whether the project's own file declares root sets (an unreadable file counts: the check then runs and reports it).
+/// Whether root sets are declared for the project (an unreadable file counts: the check then runs and reports it).
 fn declares_roots(root: &Path) -> bool {
-    match crate::config::read_file(&root.join(crate::config::FILE_NAME), false) {
-        Ok(file) => file
-            .and_then(|f| f.reachability)
-            .is_some_and(|r| !r.roots.is_empty() || r.scip_index.is_some()),
-        Err(_) => true,
-    }
+    !matches!(
+        crate::checks::reachability::rooted::declared(root),
+        Ok(None)
+    )
 }
 
 /// The directory name a check calls its project.
