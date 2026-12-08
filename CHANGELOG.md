@@ -6,6 +6,10 @@ to crates.io on 2026-10-12** (the PM read `yanked=false` back); crates.io also l
 yanked (read from the registry API on 2026-10-14), though their entries below still say "proposed"; 0.3.0 - 0.6.2 were not published, and none of these is
 recorded here as tagged on GitHub: the earlier ones are the versions of `main` at each merge.
 
+## 0.48.21 - 2026-12-07 (proposed, Fix)
+
+**`serde_json` 1.0.154 -> 1.0.157 in `Cargo.lock`**, the patched release for RUSTSEC-2026-0649 and RUSTSEC-2026-0650.
+
 ## 0.48.20 - 2026-12-06 (proposed, Fix)
 
 **The real-osv-scanner tests retry when osv.dev is unreachable.** `tests/delegated_osv.rs` runs each scan up to three times, with a pause, but only while the tool's output says osv.dev or the network could not be reached; a wrong answer from a reachable osv.dev fails at once, and after the third try the failure stands (no skip, no `#[ignore]`). Test-only; no change to the shipped crate.
