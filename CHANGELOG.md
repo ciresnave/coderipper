@@ -6,6 +6,10 @@ to crates.io on 2026-10-12** (the PM read `yanked=false` back); crates.io also l
 yanked (read from the registry API on 2026-10-14), though their entries below still say "proposed"; 0.3.0 - 0.6.2 were not published, and none of these is
 recorded here as tagged on GitHub: the earlier ones are the versions of `main` at each merge.
 
+## 0.48.22 - 2026-12-08 (proposed, Fix)
+
+**Portfolio installs 0.48.21.** `CODERIPPER_VERSION` in `.github/workflows/portfolio.yml` moves from 0.48.18 to 0.48.21, which carries the serde_json 1.0.157 update (RUSTSEC-2026-0649/0650).
+
 ## 0.48.21 - 2026-12-07 (proposed, Fix)
 
 **`serde_json` 1.0.154 -> 1.0.157 in `Cargo.lock`**, the patched release for RUSTSEC-2026-0649 and RUSTSEC-2026-0650.
