@@ -125,6 +125,26 @@ fn reachable_only_from(symbol: &str, from: &[String], cyclic: bool) -> String {
     }
 }
 
+/// The `src` files of every member of the workspace holding `dir`, relative to the workspace root.
+fn workspace_sources(dir: &std::path::Path) -> anyhow::Result<Vec<String>> {
+    let (root, members) = crate::package::workspace_members(dir)?;
+    let mut out = Vec::new();
+    for member in members {
+        let prefix = member
+            .dir
+            .strip_prefix(&root)
+            .map(|p| p.to_string_lossy().replace('\\', "/"))
+            .unwrap_or_default();
+        for file in crate::checks::rust_sources::read_sources(&member.dir)? {
+            out.push(match prefix.as_str() {
+                "" => file.path,
+                p => format!("{p}/{}", file.path),
+            });
+        }
+    }
+    Ok(out)
+}
+
 impl Check for ReachabilityCheck {
     fn id(&self) -> &'static str {
         crate::rule_id::REACHABILITY
@@ -161,11 +181,7 @@ impl Check for ReachabilityCheck {
                     .file_name()
                     .map(|n| n.to_string_lossy().to_string())
                     .unwrap_or_default();
-                let sources: Vec<String> =
-                    crate::checks::rust_sources::read_sources(&ctx.project_root)?
-                        .into_iter()
-                        .map(|f| f.path)
-                        .collect();
+                let sources = workspace_sources(&ctx.project_root)?;
                 rooted::findings(&ctx.project_root, &settings, &project, &sources)?
             }
             None => Default::default(),

@@ -10,7 +10,7 @@
 //! ```
 //!
 //! A function of this package that no root reaches is reported at Info. `pub` is not a root, and nothing in test code is an
-//! edge. It is one package at a time: a root, and a caller, in another package is not seen.
+//! edge. The graph is the whole workspace, so a root or a caller may be in any member; the findings are this package's own.
 //!
 //! **Errors, never an empty answer:** roots without an index, an empty root set, a root that names nothing in the index, an
 //! index with no document of this package, and an index that no longer matches the source.
@@ -194,51 +194,68 @@ fn workspace_root(dir: &Path) -> PathBuf {
         .to_path_buf()
 }
 
-/// `file`, relative to the package at `package`, when the nearest `Cargo.toml` above it is that package's.
-fn in_package(package: &Path, file: &Path) -> Option<String> {
-    let owner = file
-        .ancestors()
+/// The directory of the nearest `Cargo.toml` above `file`, when `file` is inside the workspace at `root`.
+fn owner<'a>(root: &Path, file: &'a Path) -> Option<&'a Path> {
+    file.ancestors()
         .skip(1)
-        .find(|d| d.join("Cargo.toml").is_file())?;
-    if owner != package {
-        return None;
-    }
-    let relative = file.strip_prefix(package).ok()?;
-    Some(relative.to_string_lossy().replace('\\', "/"))
+        .take_while(|d| d.starts_with(root))
+        .find(|d| d.join("Cargo.toml").is_file())
 }
 
-struct PackageFile {
+/// `dir` relative to `root`, as a prefix: empty, or ending in `/`.
+fn prefix(root: &Path, dir: &Path) -> String {
+    match dir.strip_prefix(root) {
+        Ok(r) if !r.as_os_str().is_empty() => {
+            format!("{}/", r.to_string_lossy().replace('\\', "/"))
+        }
+        _ => String::new(),
+    }
+}
+
+struct SourceDocument {
+    /// Relative to the workspace root.
     path: String,
+    /// The owning package's directory, as a prefix of `path`.
+    package: String,
+    /// Of the package being judged: only its items are reported.
+    own: bool,
     spans: Spans,
     lines: Vec<String>,
     occurrences: Vec<Occurrence>,
 }
 
-fn read_package(package: &Path, docs: Vec<Document>) -> anyhow::Result<Vec<PackageFile>> {
+fn read_workspace(package: &Path, docs: Vec<Document>) -> anyhow::Result<Vec<SourceDocument>> {
     let root = workspace_root(package);
     let mut files = Vec::new();
     for doc in docs {
         let full = root.join(&doc.path);
-        let Some(path) = in_package(package, &full) else {
+        let Some(owner) = owner(&root, &full) else {
             continue;
         };
         let text = std::fs::read_to_string(&full).map_err(|e| {
-            anyhow::anyhow!("the SCIP index is stale: it holds `{path}`, which cannot be read: {e}")
+            anyhow::anyhow!(
+                "the SCIP index is stale: it holds `{}`, which cannot be read: {e}",
+                doc.path
+            )
         })?;
         let parsed = syn::parse_file(&text)
-            .map_err(|e| anyhow::anyhow!("could not parse {path} with syn ({e})"))?;
+            .map_err(|e| anyhow::anyhow!("could not parse {} with syn ({e})", doc.path))?;
         let mut spans = Spans::default();
         spans.visit_file(&parsed);
-        files.push(PackageFile {
-            path,
+        files.push(SourceDocument {
+            package: prefix(&root, owner),
+            own: owner == package,
+            path: doc.path,
             spans,
             lines: text.lines().map(str::to_string).collect(),
             occurrences: doc.occurrences,
         });
     }
     // whole files of test code: the test and bench targets, and the file of a `#[cfg(test)] mod name;`
-    let mut test_prefixes = vec!["tests/".to_string(), "benches/".to_string()];
+    let mut test_prefixes = Vec::new();
     for f in &files {
+        test_prefixes.push(format!("{}tests/", f.package));
+        test_prefixes.push(format!("{}benches/", f.package));
         let (dir, name) = f.path.rsplit_once('/').unwrap_or(("", &f.path));
         let stem = name.trim_end_matches(".rs");
         let base = match stem {
@@ -265,7 +282,9 @@ fn read_package(package: &Path, docs: Vec<Document>) -> anyhow::Result<Vec<Packa
 }
 
 struct Definition<'a> {
+    /// Relative to its own package.
     file: &'a str,
+    own: bool,
     line: u32,
     test: bool,
     in_trait: bool,
@@ -279,7 +298,7 @@ struct Graph<'a> {
     always: Vec<&'a str>,
 }
 
-fn graph(files: &[PackageFile]) -> anyhow::Result<Graph<'_>> {
+fn graph(files: &[SourceDocument]) -> anyhow::Result<Graph<'_>> {
     let mut out = Graph::default();
     for f in files {
         // `(first, last, symbol)` of the items of this file that can be the source of an edge
@@ -303,7 +322,8 @@ fn graph(files: &[PackageFile]) -> anyhow::Result<Graph<'_>> {
             out.definitions.insert(
                 &o.symbol,
                 Definition {
-                    file: &f.path,
+                    file: &f.path[f.package.len()..],
+                    own: f.own,
                     line: o.line,
                     test: within(&f.spans.test, o.line),
                     in_trait: within(&f.spans.traits, o.line),
@@ -405,7 +425,7 @@ fn resolve<'a>(g: &Graph<'a>, settings: &ReachabilitySettings) -> anyhow::Result
                         .map(String::as_str)
                         .collect();
                     anyhow::bail!(
-                        "`[reachability.roots.{set}]` names `{item}`, which is no item of this package in the SCIP index (outside \
+                        "`[reachability.roots.{set}]` names `{item}`, which is no item of this workspace in the SCIP index (outside \
                          test code). {} A re-export is not a path here: name the item where it is defined. An item behind a feature \
                          the index was not built with is absent from it",
                         if close.is_empty() {
@@ -422,7 +442,7 @@ fn resolve<'a>(g: &Graph<'a>, settings: &ReachabilitySettings) -> anyhow::Result
 }
 
 /// The note that names the source files the index does not hold: they were not analysed, in either direction.
-fn not_analysed(sources: &[String], files: &[PackageFile]) -> Option<String> {
+fn not_analysed(sources: &[String], files: &[SourceDocument]) -> Option<String> {
     let indexed: HashSet<&str> = files.iter().map(|f| f.path.as_str()).collect();
     let missing: Vec<&str> = sources
         .iter()
@@ -438,8 +458,8 @@ fn not_analysed(sources: &[String], files: &[PackageFile]) -> Option<String> {
     })
 }
 
-/// The rooted findings and notes of the package at `package`, whose `src` files are `sources`; nothing when the settings declare
-/// no root set.
+/// The rooted findings and notes of the package at `package`, in a workspace whose members' `src` files are `sources` (relative
+/// to the workspace root); nothing when the settings declare no root set.
 pub(super) fn findings(
     package: &Path,
     settings: &ReachabilitySettings,
@@ -463,9 +483,9 @@ pub(super) fn findings(
         .map_err(|e| anyhow::anyhow!("cannot read the SCIP index `{index}`: {e}"))?;
     let docs = scip::parse(&bytes)
         .map_err(|e| anyhow::anyhow!("`{index}` is not a readable SCIP index: {e}"))?;
-    let files = read_package(&package, docs)?;
+    let files = read_workspace(&package, docs)?;
     anyhow::ensure!(
-        !files.is_empty(),
+        files.iter().any(|f| f.own),
         "the SCIP index `{index}` holds no document of the package at {}",
         package.display()
     );
@@ -487,7 +507,7 @@ pub(super) fn findings(
     let mut out: Vec<Finding> = g
         .definitions
         .iter()
-        .filter(|(s, d)| is_function(s) && !d.test && !d.in_trait && !reached.contains(*s))
+        .filter(|(s, d)| is_function(s) && d.own && !d.test && !d.in_trait && !reached.contains(*s))
         .filter_map(|(s, d)| Some((symbol(s).filter(|p| !p.trait_impl)?, d)))
         .map(|(p, d)| Finding {
             check_id: "MOD-011".into(),
@@ -505,8 +525,8 @@ pub(super) fn findings(
             }),
             summary: format!("`{}` is not reachable from any declared root set ({sets})", p.path),
             detail: format!(
-                "Rooted analysis of this package over the path-resolved edges of `{index}`: `pub` is not a root and nothing in \
-                 test code is an edge. Callers in other packages, code the indexed features do not compile and names written \
+                "Rooted analysis of this workspace over the path-resolved edges of `{index}`: `pub` is not a root and nothing in \
+                 test code is an edge. Callers outside the workspace, code the indexed features do not compile and names written \
                  only in strings are not seen. The index records no features: check it was built with the ones the roots need."
             ),
             positive_control: Some(control.clone()),

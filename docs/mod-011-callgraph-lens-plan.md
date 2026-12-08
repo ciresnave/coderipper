@@ -44,6 +44,13 @@ calls to `lower_to_base_map` are not edges. A `jit` root set needs the index bui
 **Recommendation:** rooted mode reads a SCIP index (path-resolved edges, 525952 occurrences carry an enclosing range), supplied as a file or produced by
 the user's own `rust-analyzer`. No `ra_ap_*` dependency. It stays opt-in because of the run time; the index records no features, so the run must state them.
 
+## Slice 3 result: workspace-wide graph (2026-12-08)
+
+Same index, Fuel `6b66664`. Two roots chosen for the measurement, not Fuel's real entry points:
+`fuel_dispatch::ranker::route_picker::RouteCache::resolve` and `fuel_graph::runtime_fused::region_base_map_hash`. They reach 6953 of 33068
+indexed definitions. `default_rules` and `capability_gated_rules` are reported; `pick_route` and `optimize_to_fixpoint` are not.
+One release run: `fuel-graph` 30 s (467 findings), `fuel-dispatch` 10 s (482 findings). Every package parses the index again.
+
 ## Design
 
 - The audit's question is not "is there a production caller" but "is it reachable from the **realize** path". That is reachability from a **declared root set**,
