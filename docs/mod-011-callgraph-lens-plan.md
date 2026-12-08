@@ -51,6 +51,25 @@ Same index, Fuel `6b66664`. Two roots chosen for the measurement, not Fuel's rea
 indexed definitions. `default_rules` and `capability_gated_rules` are reported; `pick_route` and `optimize_to_fixpoint` are not.
 One release run: `fuel-graph` 30 s (467 findings), `fuel-dispatch` 10 s (482 findings). Every package parses the index again.
 
+## Slice 6 result: the Fuel table from a real run (2026-12-08)
+
+Same index, Fuel `6b66664`, `--project fuel-graph` and `--project fuel-dispatch`, `--message-format json`. Root sets chosen for the
+measurement, **not Fuel's real entry points**: `resolve` = `RouteCache::resolve`, expecting nothing; `region` =
+`runtime_fused::region_base_map_hash`, expecting `pick_route` (in `fuel-dispatch`) and `optimize_to_fixpoint` (in `fuel-graph`).
+
+| function | reached from | reported by |
+| --- | --- | --- |
+| `fuel_graph::opt::RuleRegistry::default_rules` | no set | default mode |
+| `fuel_graph::opt::RuleRegistry::capability_gated_rules` | no set | rooted |
+| `fuel_graph::opt::RuleRegistry::optimize_to_fixpoint` | `region` | nothing |
+| `fuel_graph::opt::lower_to_base_map` | `region` | nothing |
+| `fuel_dispatch::ranker::route_picker::RouteCache::resolve` | `resolve` | nothing |
+| `fuel_dispatch::ranker::route_picker::pick_route` | `resolve` | rooted |
+
+"Reported by" is the finding at the function's own line; where the default mode already reports a line, the rooted finding is not repeated.
+**Not yet accepted:** `pick_route` and `default_rules`/`capability_gated_rules` agree with the audit. `optimize_to_fixpoint` is reached
+from `region`, and the audit's question (from `jit`, not from `realize`) needs Fuel's real roots and an index built with `jit`.
+
 ## Design
 
 - The audit's question is not "is there a production caller" but "is it reachable from the **realize** path". That is reachability from a **declared root set**,

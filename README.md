@@ -668,6 +668,24 @@ public_api_crates = [
 
 `crate` is the cargo **package** name and `reason` is required. Every `MOD-011` finding of that package in a `--workspace` run is printed as `[declared-public/<severity>]` with the reason, like a `public_api` entry, and is not hidden. The declaration is read by the run of **each member**, so `--workspace` and a run by hand of one member (`--project crates/x`) give the same answer: a local run agrees with CI. A name that is no package of the workspace is reported as an `allowlist` finding naming the crate, from the `--workspace` run (the only run that knows every package); an entry for a package that has nothing to report this run is stale like any `public_api` entry. This declares; it does not prove: an item that is `pub` but not reachable through a `pub` module path is declared public too.
 
+### Judging reachability from declared entry points (`MOD-011` rooted mode)
+
+Opt-in. Build an index at the workspace root with `rust-analyzer scip .` (slow on a large workspace: about two hours once on
+a large one), then name it and your entry points in the `.coderipper.toml` of **the package being checked**:
+
+```toml
+[reachability]
+scip_index = "../index.scip"          # relative to the package
+[reachability.roots.realize]
+items = ["my_crate::engine::realize"]  # where the item is defined, not a re-export
+expects = ["my_crate::opt::fixpoint"]  # optional: functions this set should reach
+```
+
+A function of the package that no root reaches is reported at Info; `pub` is not a root and calls from test code are not edges.
+An `expects` function the set does not reach is reported with the sets that do. A path that names nothing, a missing index or a
+stale one is an error. The index holds only what its enabled features compile; files it does not hold are named in a note.
+`--message-format json` also prints one `coderipper-item` line per function (`path`, `file`, `line`, `reached_from`).
+
 ### Where a waiver, a `tracks` entry and `--deny` are read from
 
 A `.coderipper.toml` is read **from the directory of the package being checked**, and from nowhere else. In a repository with a crate
