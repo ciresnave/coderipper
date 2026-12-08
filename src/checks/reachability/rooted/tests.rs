@@ -96,7 +96,8 @@ fn run(occurrences: &[Occ], config: &str) -> anyhow::Result<Vec<String>> {
     std::fs::write(dir.path().join("index.scip"), index(occurrences))?;
     let settings: ReachabilitySettings = toml::from_str(config)?;
     let sources = ["src/lib.rs".to_string(), "src/jit.rs".to_string()];
-    let (found, notes) = findings(dir.path(), &settings, "p", &sources)?;
+    let analysis = findings(dir.path(), &settings, "p", &sources)?;
+    let (found, notes) = (analysis.findings, analysis.notes);
     assert!(
         notes
             .iter()
@@ -196,9 +197,71 @@ fn a_root_in_another_member_reaches_across_the_workspace() {
             &mut out,
         );
         std::fs::write(dir.path().join("index.scip"), out).unwrap();
-        let (found, notes) = findings(&dir.path().join("lib"), &settings, "p", &[]).unwrap();
+        let analysis = findings(&dir.path().join("lib"), &settings, "p", &[]).unwrap();
+        let (found, notes) = (analysis.findings, analysis.notes);
         let found: Vec<String> = found.into_iter().filter_map(|f| f.subject).collect();
         assert_eq!(found, expected, "call: {call}");
         assert!(notes.is_empty(), "{notes:?}");
     }
+}
+
+/// `realize` is expected to reach `fixpoint`, which only `jit` does; one `realize` edge removes the finding. The two `matches`
+/// are two items, and only the called one is reached.
+#[test]
+fn two_root_sets_are_compared_and_items_are_path_qualified() {
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::create_dir(dir.path().join("src")).unwrap();
+    std::fs::write(
+        dir.path().join("Cargo.toml"),
+        "[package]\nname = \"my-crate\"\n",
+    )
+    .unwrap();
+    std::fs::write(
+        dir.path().join("src/lib.rs"),
+        "fn realize() {}\nfn jit() { fixpoint(); a::matches() }\nfn fixpoint() {}\nmod a { pub fn matches() {} }\nmod b { pub fn matches() {} }\n",
+    )
+    .unwrap();
+    let settings: ReachabilitySettings = toml::from_str(
+        "scip_index = \"index.scip\"\n[roots.jit]\nitems = [\"my_crate::jit\"]\n[roots.realize]\n\
+         items = [\"my_crate::realize\"]\nexpects = [\"my_crate::fixpoint\"]\n",
+    )
+    .unwrap();
+    for edge in [false, true] {
+        let mut occurrences: Vec<Occ> = vec![
+            (0, "realize().", Some((0, 0))),
+            (1, "jit().", Some((1, 1))),
+            (1, "fixpoint().", None),
+            (1, "a/matches().", None),
+            (2, "fixpoint().", Some((2, 2))),
+            (3, "a/matches().", Some((3, 3))),
+            (4, "b/matches().", Some((4, 4))),
+        ];
+        if edge {
+            occurrences.push((0, "fixpoint().", None));
+        }
+        std::fs::write(dir.path().join("index.scip"), index(&occurrences)).unwrap();
+        let analysis = findings(dir.path(), &settings, "p", &[]).unwrap();
+        let summaries: Vec<&str> = analysis.findings.iter().map(|f| &*f.summary).collect();
+        let expected = "`my_crate::fixpoint` is expected from root set(s) realize";
+        assert_eq!(
+            summaries
+                .iter()
+                .any(|s| s.contains(expected) && s.ends_with("only from: jit")),
+            !edge,
+            "{summaries:?}"
+        );
+        assert_eq!(summaries.len(), if edge { 1 } else { 2 }, "{summaries:?}");
+        let reached = |path: &str| {
+            let item = analysis.items.iter().find(|i| i.path == path).unwrap();
+            item.reached_from.join(",")
+        };
+        assert_eq!(reached("my_crate::a::matches"), "jit");
+        assert_eq!(reached("my_crate::b::matches"), "");
+    }
+    let misspelt: ReachabilitySettings = toml::from_str(
+        "scip_index = \"index.scip\"\n[roots.jit]\nitems = [\"my_crate::jit\"]\nexpects = [\"my_crate::fixpont\"]\n",
+    )
+    .unwrap();
+    let error = findings(dir.path(), &misspelt, "p", &[]).unwrap_err();
+    assert!(error.to_string().contains("my_crate::fixpont"), "{error}");
 }

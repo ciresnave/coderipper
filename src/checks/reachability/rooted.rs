@@ -9,6 +9,9 @@
 //! items = ["my_crate::engine::realize"]
 //! ```
 //!
+//! A root set may also say `expects = ["my_crate::opt::fixpoint"]`: a function it should reach and does not is reported with the
+//! sets that do reach it. `--message-format json` prints one `coderipper-item` line per function, with `reached_from`.
+//!
 //! A function of this package that no root reaches is reported at Info. `pub` is not a root, and nothing in test code is an
 //! edge. The graph is the whole workspace, so a root or a caller may be in any member; the findings are this package's own.
 //!
@@ -401,46 +404,99 @@ fn reach<'a>(g: &Graph<'a>, roots: &[&'a str]) -> HashSet<&'a str> {
     seen
 }
 
-/// Every declared root as the symbols it names, or the error that says which names none.
-fn resolve<'a>(g: &Graph<'a>, settings: &ReachabilitySettings) -> anyhow::Result<Vec<&'a str>> {
-    let mut by_path: BTreeMap<String, Vec<&str>> = BTreeMap::new();
+/// The symbols outside test code, by the path a configuration writes.
+fn by_path<'a>(g: &Graph<'a>) -> BTreeMap<String, Vec<&'a str>> {
+    let mut out: BTreeMap<String, Vec<&str>> = BTreeMap::new();
     for (s, d) in &g.definitions {
         if let (false, Some(p)) = (d.test, symbol(s)) {
-            by_path.entry(p.path).or_default().push(s);
+            out.entry(p.path).or_default().push(s);
         }
     }
-    let mut roots = Vec::new();
-    for (set, root_set) in &settings.roots {
+    out
+}
+
+/// The symbols `item` names, or the error that says `key` of root set `name` names none.
+fn lookup<'m, 'a>(
+    by_path: &'m BTreeMap<String, Vec<&'a str>>,
+    name: &str,
+    key: &str,
+    item: &str,
+) -> anyhow::Result<&'m [&'a str]> {
+    if let Some(found) = by_path.get(item) {
+        return Ok(found);
+    }
+    let last = item.rsplit("::").next().unwrap_or(item);
+    let close: Vec<&str> = by_path
+        .keys()
+        .filter(|p| p.rsplit("::").next() == Some(last))
+        .take(5)
+        .map(String::as_str)
+        .collect();
+    anyhow::bail!(
+        "`[reachability.roots.{name}] {key}` names `{item}`, which is no item of this workspace in the SCIP index (outside \
+         test code). {} A re-export is not a path here: name the item where it is defined. An item behind a feature the index \
+         was not built with is absent from it",
+        if close.is_empty() {
+            "Nothing there has that name.".to_string()
+        } else {
+            format!("Same name: {}.", close.join(", "))
+        }
+    )
+}
+
+/// One declared root set, resolved against the index.
+struct Resolved<'s, 'a> {
+    name: &'s str,
+    roots: usize,
+    reached: HashSet<&'a str>,
+    /// The functions it is expected to reach.
+    expects: HashSet<&'a str>,
+}
+
+fn root_sets<'s, 'a>(
+    g: &Graph<'a>,
+    settings: &'s ReachabilitySettings,
+) -> anyhow::Result<Vec<Resolved<'s, 'a>>> {
+    let by_path = by_path(g);
+    let mut out = Vec::new();
+    for (name, declared) in &settings.roots {
         anyhow::ensure!(
-            !root_set.items.is_empty(),
-            "`[reachability.roots.{set}]` has no `items`: an empty root set would report everything"
+            !declared.items.is_empty(),
+            "`[reachability.roots.{name}]` has no `items`: an empty root set would report everything"
         );
-        for item in &root_set.items {
-            match by_path.get(item) {
-                Some(found) => roots.extend(found),
-                None => {
-                    let last = item.rsplit("::").next().unwrap_or(item);
-                    let close: Vec<&str> = by_path
-                        .keys()
-                        .filter(|p| p.rsplit("::").next() == Some(last))
-                        .take(5)
-                        .map(String::as_str)
-                        .collect();
-                    anyhow::bail!(
-                        "`[reachability.roots.{set}]` names `{item}`, which is no item of this workspace in the SCIP index (outside \
-                         test code). {} A re-export is not a path here: name the item where it is defined. An item behind a feature \
-                         the index was not built with is absent from it",
-                        if close.is_empty() {
-                            "Nothing there has that name.".to_string()
-                        } else {
-                            format!("Same name: {}.", close.join(", "))
-                        }
-                    );
-                }
-            }
+        let mut roots = Vec::new();
+        for item in &declared.items {
+            roots.extend(lookup(&by_path, name, "items", item)?);
         }
+        let mut expects = HashSet::new();
+        for item in &declared.expects {
+            let found = lookup(&by_path, name, "expects", item)?;
+            anyhow::ensure!(
+                found.iter().any(|s| is_function(s)),
+                "`[reachability.roots.{name}] expects` names `{item}`, which is not a function"
+            );
+            expects.extend(found.iter().filter(|s| is_function(s)));
+        }
+        out.push(Resolved {
+            name,
+            roots: roots.len(),
+            reached: reach(g, &roots),
+            expects,
+        });
     }
-    Ok(roots)
+    Ok(out)
+}
+
+/// Which declared root sets reach one function of the package: `--message-format json` prints it as `coderipper-item`.
+#[derive(Debug, Clone, serde::Serialize)]
+pub(crate) struct ItemFact {
+    pub reason: &'static str,
+    pub project: String,
+    /// `crate::module::Type::item`.
+    pub path: String,
+    pub file: String,
+    pub line: u32,
+    pub reached_from: Vec<String>,
 }
 
 /// The note that names the source files the index does not hold: they were not analysed, in either direction.
@@ -480,8 +536,16 @@ fn workspace_sources(dir: &std::path::Path) -> anyhow::Result<Vec<String>> {
     Ok(out)
 }
 
+/// What the rooted mode says about one package.
+#[derive(Debug, Default)]
+pub(super) struct Analysis {
+    pub findings: Vec<Finding>,
+    pub notes: Vec<String>,
+    pub items: Vec<ItemFact>,
+}
+
 /// The rooted mode as the check runs it: nothing unless the repository file declares roots or an index.
-pub(super) fn run(project_root: &std::path::Path) -> anyhow::Result<(Vec<Finding>, Vec<String>)> {
+pub(super) fn run(project_root: &std::path::Path) -> anyhow::Result<Analysis> {
     let Some(settings) =
         crate::config::read_file(&project_root.join(crate::config::FILE_NAME), false)?
             .and_then(|file| file.reachability)
@@ -497,14 +561,14 @@ pub(super) fn run(project_root: &std::path::Path) -> anyhow::Result<(Vec<Finding
     findings(project_root, &settings, &project, &sources)
 }
 
-/// The rooted findings and notes of the package at `package`, in a workspace whose members' `src` files are `sources` (relative
+/// The rooted findings, notes and item facts of the package at `package`, in a workspace whose members' `src` files are `sources` (relative
 /// to the workspace root); nothing when the settings declare no root set.
 pub(super) fn findings(
     package: &Path,
     settings: &ReachabilitySettings,
     project: &str,
     sources: &[String],
-) -> anyhow::Result<(Vec<Finding>, Vec<String>)> {
+) -> anyhow::Result<Analysis> {
     if settings.roots.is_empty() {
         anyhow::ensure!(
             settings.scip_index.is_none(),
@@ -529,26 +593,67 @@ pub(super) fn findings(
         package.display()
     );
     let g = graph(&files)?;
-    let roots = resolve(&g, settings)?;
-    let reached = reach(&g, &roots);
-    let sets = settings
-        .roots
-        .keys()
-        .map(String::as_str)
-        .collect::<Vec<_>>()
-        .join(", ");
+    let sets = root_sets(&g, settings)?;
+    let reached: HashSet<&str> = sets.iter().flat_map(|s| &s.reached).copied().collect();
+    let names = sets.iter().map(|s| s.name).collect::<Vec<_>>().join(", ");
     let control = format!(
         "all {} declared root symbol(s) resolved in `{index}`, and {} of {} indexed definitions are reached from them",
-        roots.len(),
+        sets.iter().map(|s| s.roots).sum::<usize>(),
         reached.len(),
         g.definitions.len()
     );
-    let mut out: Vec<Finding> = g
-        .definitions
-        .iter()
-        .filter(|(s, d)| is_function(s) && d.own && !d.test && !d.in_trait && !reached.contains(*s))
-        .filter_map(|(s, d)| Some((symbol(s).filter(|p| !p.trait_impl)?, d)))
-        .map(|(p, d)| Finding {
+    let detail = format!(
+        "Rooted analysis of this workspace over the path-resolved edges of `{index}`: `pub` is not a root and nothing in \
+         test code is an edge. Callers outside the workspace, code the indexed features do not compile and names written \
+         only in strings are not seen. The index records no features: check it was built with the ones the roots need."
+    );
+    let mut out = Analysis::default();
+    for (s, d) in &g.definitions {
+        if !is_function(s) || !d.own || d.test || d.in_trait {
+            continue;
+        }
+        let Some(p) = symbol(s) else {
+            continue;
+        };
+        let from: Vec<&str> = sets
+            .iter()
+            .filter(|r| r.reached.contains(s))
+            .map(|r| r.name)
+            .collect();
+        out.items.push(ItemFact {
+            reason: "coderipper-item",
+            project: project.to_string(),
+            path: p.path.clone(),
+            file: d.file.to_string(),
+            line: d.line + 1,
+            reached_from: from.iter().map(|s| s.to_string()).collect(),
+        });
+        let missed: Vec<&str> = sets
+            .iter()
+            .filter(|r| r.expects.contains(s) && !r.reached.contains(s))
+            .map(|r| r.name)
+            .collect();
+        let summary = if !missed.is_empty() {
+            let instead = if from.is_empty() {
+                "no declared root set reaches it".to_string()
+            } else {
+                format!("it is reachable only from: {}", from.join(", "))
+            };
+            format!(
+                "`{}` is expected from root set(s) {} and is not reachable from there; {instead}",
+                p.path,
+                missed.join(", ")
+            )
+        } else if from.is_empty() && !p.trait_impl {
+            format!(
+                "`{}` is not reachable from any declared root set ({names})",
+                p.path
+            )
+        } else {
+            continue;
+        };
+        let name = p.path.rsplit("::").next().unwrap_or_default();
+        out.findings.push(Finding {
             check_id: "MOD-011".into(),
             claim: crate::finding::Claim::Absence,
             severity: Severity::Info,
@@ -559,24 +664,23 @@ pub(super) fn findings(
                 line: Some(d.line + 1),
             }),
             subject: Some(match &p.self_type {
-                Some(of) => format!("{of}::{}", p.path.rsplit("::").next().unwrap_or_default()),
-                None => p.path.rsplit("::").next().unwrap_or_default().to_string(),
+                Some(of) => format!("{of}::{name}"),
+                None => name.to_string(),
             }),
-            summary: format!("`{}` is not reachable from any declared root set ({sets})", p.path),
-            detail: format!(
-                "Rooted analysis of this workspace over the path-resolved edges of `{index}`: `pub` is not a root and nothing in \
-                 test code is an edge. Callers outside the workspace, code the indexed features do not compile and names written \
-                 only in strings are not seen. The index records no features: check it was built with the ones the roots need."
-            ),
+            summary,
+            detail: detail.clone(),
             positive_control: Some(control.clone()),
             member: None,
-        })
-        .collect();
-    out.sort_by(|a, b| {
+        });
+    }
+    out.findings.sort_by(|a, b| {
         let at = |f: &Finding| f.location.as_ref().map(|l| (l.file.clone(), l.line));
         at(a).cmp(&at(b))
     });
-    Ok((out, not_analysed(sources, &files).into_iter().collect()))
+    out.items
+        .sort_by(|a, b| (&a.file, a.line, &a.path).cmp(&(&b.file, b.line, &b.path)));
+    out.notes.extend(not_analysed(sources, &files));
+    Ok(out)
 }
 
 #[cfg(test)]

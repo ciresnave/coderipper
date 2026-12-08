@@ -124,6 +124,22 @@ fn reachable_only_from(symbol: &str, from: &[String], cyclic: bool) -> String {
     }
 }
 
+/// The item facts of the rooted mode, kept until the run is printed (a check returns only findings and notes).
+static ITEM_FACTS: std::sync::Mutex<Vec<rooted::ItemFact>> = std::sync::Mutex::new(Vec::new());
+
+/// The facts collected so far, in a stable order; they are taken, so a second run starts empty.
+pub(crate) fn take_item_facts() -> Vec<rooted::ItemFact> {
+    let mut out = std::mem::take(
+        &mut *ITEM_FACTS
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner),
+    );
+    out.sort_by(|a, b| {
+        (&a.project, &a.file, a.line, &a.path).cmp(&(&b.project, &b.file, b.line, &b.path))
+    });
+    out
+}
+
 impl Check for ReachabilityCheck {
     fn id(&self) -> &'static str {
         crate::rule_id::REACHABILITY
@@ -147,7 +163,13 @@ impl Check for ReachabilityCheck {
 
     fn run_noted(&self, ctx: &CheckContext) -> anyhow::Result<(Vec<Finding>, Vec<String>)> {
         // The rooted mode first: it builds nothing, so a mistyped root fails the run before the long build starts.
-        let (rooted, rooted_notes) = rooted::run(&ctx.project_root)?;
+        let analysis = rooted::run(&ctx.project_root)?;
+        let rooted = analysis.findings;
+        let rooted_notes = analysis.notes;
+        ITEM_FACTS
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .extend(analysis.items);
 
         let wt = RewrittenWorktree::create_with(&ctx.project_root, |_, source| {
             Ok(rewrite_pub_to_pub_crate(source))
