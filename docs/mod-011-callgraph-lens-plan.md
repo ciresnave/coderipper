@@ -22,6 +22,28 @@ Info/Medium grading are **bare-identifier** matches; a documented `pub` item cou
 On a seeded free-function crate of the same shape the shipped check reports the dead chain (Medium) but not `pick_route`, because the only caller is a
 documented `pub` method, which counts as live. Why the real crate is silent on the chain too (the same shape, as methods of a `pub` type) is not explained yet: slice 0.
 
+## Slice 0 result: (B) measured through a SCIP index (2026-12-08)
+
+`rust-analyzer 1.100.1 scip .` on Fuel `6b66664`, default features, toolchain override (Fuel pins 1.98.0, which has no rust-analyzer component).
+One run on a shared laptop: **7655 s**, a **104 MB** index, 873 documents. Test/production is a reading (path, or at/after the file's first
+unindented `#[cfg(test)]`), not something the index says.
+
+| item | production references in the index | (B) rooted verdict | (A) shipped MOD-011 |
+| --- | --- | --- | --- |
+| `pick_route` | one, in `RouteCache::resolve` | dead unless a root reaches `resolve` | silent |
+| `RouteCache::resolve` | none (three test references) | dead | silent |
+| `default_rules` | none (two test references) | dead | silent |
+| `capability_gated_rules` | one, in `default_rules` | dead with it | silent |
+| `optimize_to_fixpoint` | one, in `lower_to_base_map` | needs roots | silent |
+| `lower_to_base_map` | one, `runtime_fused.rs:138` | needs roots | silent |
+
+**Gap:** the index holds only what the enabled features compile. `jit_ingest.rs` (feature `jit`) and `jit_ingest_probe.rs` are absent, so their three
+calls to `lower_to_base_map` are not edges. A `jit` root set needs the index built with that feature, and an unresolvable root must stay an error.
+(A) was not re-run chained across crates; its column is the 0.47.12 measurement above.
+
+**Recommendation:** rooted mode reads a SCIP index (path-resolved edges, 525952 occurrences carry an enclosing range), supplied as a file or produced by
+the user's own `rust-analyzer`. No `ra_ap_*` dependency. It stays opt-in because of the run time; the index records no features, so the run must state them.
+
 ## Design
 
 - The audit's question is not "is there a production caller" but "is it reachable from the **realize** path". That is reachability from a **declared root set**,
