@@ -20,10 +20,12 @@
 //! **What the index cannot see:** code the indexed features do not compile, and names written only in strings
 //! (`#[serde(default = "f")]`). Both can make a live function look unreached.
 
-use super::scip::{self, Document, Occurrence};
+mod scip;
+
 use crate::allowlist::ReachabilitySettings;
 use crate::checks::size_coupling::is_cfg_test;
 use crate::finding::{Confidence, Finding, Location, Severity};
+use scip::{Document, Occurrence};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use syn::spanned::Spanned;
