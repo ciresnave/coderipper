@@ -460,6 +460,43 @@ fn not_analysed(sources: &[String], files: &[SourceDocument]) -> Option<String> 
     })
 }
 
+/// The `src` files of every member of the workspace holding `dir`, relative to the workspace root.
+fn workspace_sources(dir: &std::path::Path) -> anyhow::Result<Vec<String>> {
+    let (root, members) = crate::package::workspace_members(dir)?;
+    let mut out = Vec::new();
+    for member in members {
+        let prefix = member
+            .dir
+            .strip_prefix(&root)
+            .map(|p| p.to_string_lossy().replace('\\', "/"))
+            .unwrap_or_default();
+        for file in crate::checks::rust_sources::read_sources(&member.dir)? {
+            out.push(match prefix.as_str() {
+                "" => file.path,
+                p => format!("{p}/{}", file.path),
+            });
+        }
+    }
+    Ok(out)
+}
+
+/// The rooted mode as the check runs it: nothing unless the repository file declares roots or an index.
+pub(super) fn run(project_root: &std::path::Path) -> anyhow::Result<(Vec<Finding>, Vec<String>)> {
+    let Some(settings) =
+        crate::config::read_file(&project_root.join(crate::config::FILE_NAME), false)?
+            .and_then(|file| file.reachability)
+            .filter(|r| !r.roots.is_empty() || r.scip_index.is_some())
+    else {
+        return Ok(Default::default());
+    };
+    let project = project_root
+        .file_name()
+        .map(|n| n.to_string_lossy().to_string())
+        .unwrap_or_default();
+    let sources = workspace_sources(project_root)?;
+    findings(project_root, &settings, &project, &sources)
+}
+
 /// The rooted findings and notes of the package at `package`, in a workspace whose members' `src` files are `sources` (relative
 /// to the workspace root); nothing when the settings declare no root set.
 pub(super) fn findings(

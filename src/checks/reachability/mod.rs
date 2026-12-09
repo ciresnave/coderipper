@@ -124,26 +124,6 @@ fn reachable_only_from(symbol: &str, from: &[String], cyclic: bool) -> String {
     }
 }
 
-/// The `src` files of every member of the workspace holding `dir`, relative to the workspace root.
-fn workspace_sources(dir: &std::path::Path) -> anyhow::Result<Vec<String>> {
-    let (root, members) = crate::package::workspace_members(dir)?;
-    let mut out = Vec::new();
-    for member in members {
-        let prefix = member
-            .dir
-            .strip_prefix(&root)
-            .map(|p| p.to_string_lossy().replace('\\', "/"))
-            .unwrap_or_default();
-        for file in crate::checks::rust_sources::read_sources(&member.dir)? {
-            out.push(match prefix.as_str() {
-                "" => file.path,
-                p => format!("{p}/{}", file.path),
-            });
-        }
-    }
-    Ok(out)
-}
-
 impl Check for ReachabilityCheck {
     fn id(&self) -> &'static str {
         crate::rule_id::REACHABILITY
@@ -167,24 +147,7 @@ impl Check for ReachabilityCheck {
 
     fn run_noted(&self, ctx: &CheckContext) -> anyhow::Result<(Vec<Finding>, Vec<String>)> {
         // The rooted mode first: it builds nothing, so a mistyped root fails the run before the long build starts.
-        let (rooted, rooted_notes) = match crate::config::read_file(
-            &ctx.project_root.join(crate::config::FILE_NAME),
-            false,
-        )?
-        .and_then(|file| file.reachability)
-        .filter(|r| !r.roots.is_empty() || r.scip_index.is_some())
-        {
-            Some(settings) => {
-                let project = ctx
-                    .project_root
-                    .file_name()
-                    .map(|n| n.to_string_lossy().to_string())
-                    .unwrap_or_default();
-                let sources = workspace_sources(&ctx.project_root)?;
-                rooted::findings(&ctx.project_root, &settings, &project, &sources)?
-            }
-            None => Default::default(),
-        };
+        let (rooted, rooted_notes) = rooted::run(&ctx.project_root)?;
 
         let wt = RewrittenWorktree::create_with(&ctx.project_root, |_, source| {
             Ok(rewrite_pub_to_pub_crate(source))
