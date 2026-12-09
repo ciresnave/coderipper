@@ -258,9 +258,9 @@ At the PM's task (CireSnave's idea): every piece of work that a spec, plan or RE
 
 | # | Work | Source | Status | Call |
 |---|---|---|---|---|
-| D1 | Eleven built rules still read "no check yet" on their `docs/rules` page: API-006, DOC-005, DOC-009, DOC-010, SEC-006, SUP-001, SUP-002, SUP-004, SUP-008, SUP-011, WSP-001 | `docs/rules/*.md` | open | |
-| D2 | Stale status lines: the audit-host spec says "nothing implemented"; the multi-language spec and programme say "no code is written"; both keep `classic` as the default (0.9.0 made `extended` the default); the three-faces plan says `--deny` defaults to never-fail (0.5.0 made it `info`); the triage README says "zero rules are earned"; `cov` 16 says the settings audit is missing; the security plan section 4 and the provenance plan counts (75 data files, 45 after 0.9.19) | the named documents | open | |
-| D3 | `README.md` 255 says lockfiles are not judged by `SUP-014`; `reachability/mod.rs` 38 says a nested `--project` analyses the repository root | README; `src/checks/reachability/mod.rs` | open | |
+| D1 | Eleven built rules still read "no check yet" on their `docs/rules` page: API-006, DOC-005, DOC-009, DOC-010, SEC-006, SUP-001, SUP-002, SUP-004, SUP-008, SUP-011, WSP-001 | `docs/rules/*.md` | done: all eleven pages read "built" (checked 2026-12-09) | |
+| D2 | Stale status lines: the audit-host spec says "nothing implemented"; the multi-language spec and programme say "no code is written"; both keep `classic` as the default (0.9.0 made `extended` the default); the three-faces plan says `--deny` defaults to never-fail (0.5.0 made it `info`); the triage README says "zero rules are earned"; `cov` 16 says the settings audit is missing; the security plan section 4 and the provenance plan counts (75 data files, 45 after 0.9.19) | the named documents | done: the specs, programme and three-faces plan carry dated status corrections; the dated measurements stand as dated (checked 2026-12-09) | |
+| D3 | `README.md` 255 says lockfiles are not judged by `SUP-014`; `reachability/mod.rs` 38 says a nested `--project` analyses the repository root | README; `src/checks/reachability/mod.rs` | done: README and `reachability/mod.rs` match the code (checked 2026-12-09) | |
 
 ### Other lanes' work the triage records (report-only here)
 
