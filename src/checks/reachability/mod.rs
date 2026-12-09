@@ -46,6 +46,7 @@ mod diagnostics;
 mod foreign;
 mod rescue;
 mod rewriter;
+mod rooted;
 mod sentinel;
 
 use crate::check::{Check, CheckContext, Network, Scope};
@@ -145,6 +146,9 @@ impl Check for ReachabilityCheck {
     }
 
     fn run_noted(&self, ctx: &CheckContext) -> anyhow::Result<(Vec<Finding>, Vec<String>)> {
+        // The rooted mode first: it builds nothing, so a mistyped root fails the run before the long build starts.
+        let (rooted, rooted_notes) = rooted::run(&ctx.project_root)?;
+
         let wt = RewrittenWorktree::create_with(&ctx.project_root, |_, source| {
             Ok(rewrite_pub_to_pub_crate(source))
         })?;
@@ -446,7 +450,7 @@ impl Check for ReachabilityCheck {
         // A run that sets candidates aside and reports nothing would otherwise print the same "no issues found" as a
         // crate with nothing dead. Say what happened, as a NOTE: it is bookkeeping about what was not reported, not a
         // defect, so it must not fail a run (it was an Info finding before 0.6.3, and Info fails a run by default).
-        let mut notes = Vec::new();
+        let mut notes = rooted_notes;
         if unnamed > 0 {
             notes.push(format!(
                 "reachability: {unnamed} dead-code item(s) that rustc reported could not be named (their spans lie in macro-expanded \n                 code and rustc named none) and are not reported"
@@ -460,6 +464,16 @@ impl Check for ReachabilityCheck {
                  identifier, so a dead item that shares a name with something live is hidden too"
             ));
         }
+
+        // an item the default mode already reports is not reported twice
+        let mut findings = findings;
+        let at = |f: &Finding| f.location.as_ref().map(|l| (l.file.clone(), l.line));
+        let reported: std::collections::HashSet<_> = findings.iter().filter_map(at).collect();
+        findings.extend(
+            rooted
+                .into_iter()
+                .filter(|f| at(f).is_none_or(|k| !reported.contains(&k))),
+        );
 
         Ok((findings, notes))
     }

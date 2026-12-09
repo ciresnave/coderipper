@@ -165,6 +165,20 @@ pub(crate) struct ReachabilitySettings {
     pub public_api: Vec<PublicApiEntry>,
     #[serde(default)]
     pub public_api_crates: Vec<PublicApiCrate>,
+    /// A SCIP index of the workspace, relative to the package; read only with `roots` (see the rooted mode of `MOD-011`). Taken
+    /// from the repository's own file only.
+    #[serde(default)]
+    pub scip_index: Option<String>,
+    /// `[reachability.roots.<name>]`: the declared entry points of the rooted mode. Taken from the repository's own file only.
+    #[serde(default)]
+    pub roots: std::collections::BTreeMap<String, RootSet>,
+}
+
+/// One `[reachability.roots.<name>]`: items written as `crate_name::module::Type::item`.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct RootSet {
+    pub items: Vec<String>,
 }
 
 impl ReachabilitySettings {

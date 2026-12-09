@@ -6,6 +6,18 @@ to crates.io on 2026-10-12** (the PM read `yanked=false` back); crates.io also l
 yanked (read from the registry API on 2026-10-14), though their entries below still say "proposed"; 0.3.0 - 0.6.2 were not published, and none of these is
 recorded here as tagged on GitHub: the earlier ones are the versions of `main` at each merge.
 
+## 0.48.23 - 2026-12-08 (proposed, Additive: MOD-011 rooted mode (opt-in))
+
+**`MOD-011` can judge reachability from declared entry points.** With `[reachability] scip_index` (a `rust-analyzer scip` index of the
+workspace) and `[reachability.roots.<name>] items = ["crate_name::path::item"]` in the repository's `.coderipper.toml`, a function of the
+package that no root reaches is reported at Info: `pub` is not a root, calls from test code are not edges, and edges are path-resolved, so
+two unrelated `resolve` methods are two items. A root that names nothing, an empty root set, a missing index or a stale one is an error.
+Source files the index does not hold are named in a note as not analysed.
+The graph is the whole workspace: a root or a caller may be in any member, and each package reports its own items. Without these keys
+nothing changes.
+
+**`Cargo.lock` takes serde 1.0.230**: 1.0.229 was yanked.
+
 ## 0.48.22 - 2026-12-08 (proposed, Fix)
 
 **Portfolio installs 0.48.21.** `CODERIPPER_VERSION` in `.github/workflows/portfolio.yml` moves from 0.48.18 to 0.48.21, which carries the serde_json 1.0.157 update (RUSTSEC-2026-0649/0650).

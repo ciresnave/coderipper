@@ -110,6 +110,16 @@ pub(crate) fn through(
     Ok(verdict)
 }
 
+/// Whether the project's own file declares root sets (an unreadable file counts: the check then runs and reports it).
+fn declares_roots(root: &Path) -> bool {
+    match crate::config::read_file(&root.join(crate::config::FILE_NAME), false) {
+        Ok(file) => file
+            .and_then(|f| f.reachability)
+            .is_some_and(|r| !r.roots.is_empty() || r.scip_index.is_some()),
+        Err(_) => true,
+    }
+}
+
 /// The directory name a check calls its project.
 fn project_name(root: &Path) -> String {
     std::path::absolute(root)
@@ -130,6 +140,10 @@ impl Store {
         if !CACHEABLE.contains(&check_id)
             || std::env::var("CODERIPPER_RESULT_CACHE").is_ok_and(|v| v.eq_ignore_ascii_case("off"))
         {
+            return None;
+        }
+        // the rooted mode of `MOD-011` also reads a SCIP index and the working tree's configuration, neither of which is in the key
+        if check_id == "MOD-011" && declares_roots(&ctx.project_root) {
             return None;
         }
         let config = crate::build_cache::current_config()?;
