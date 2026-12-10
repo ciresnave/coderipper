@@ -31,6 +31,7 @@ mod efx005;
 mod efx007;
 mod err001;
 mod err002;
+mod err003;
 mod err007;
 mod err011;
 mod ext001;
@@ -316,6 +317,10 @@ const RULES: &[Rule] = &[
         judge: err001::judge,
     },
     Rule {
+        id: "ERR-003",
+        judge: err003::judge,
+    },
+    Rule {
         id: "TYP-006",
         judge: typ006::judge,
     },
@@ -508,7 +513,7 @@ pub fn opt_in_rule_ids() -> &'static [&'static str] {
         "EFX-002", "CON-011", "OPS-003", "ERR-009", "TST-006", "TST-004", "TST-009", "SUP-010",
         "EFX-007", "CON-010", "REL-009", "TYP-002", "EXT-004", "COR-006", "API-008", "CON-012",
         "RDB-003", "SUP-021", "COR-012", "DOC-003", "PRF-006", "MOD-007", "EFX-005", "RDB-002",
-        "OPS-002", "TYP-004", "ERR-007", "OPS-007", "ERR-002", "REL-002",
+        "OPS-002", "TYP-004", "ERR-007", "OPS-007", "ERR-002", "REL-002", "ERR-003",
     ]
 }
 
@@ -884,6 +889,7 @@ const READS_ONLY: &[(&str, &[&str])] = &[
     ("TYP-005", &["rust"]),
     ("SUP-005", &["rust"]),
     ("ERR-001", &["rust"]),
+    ("ERR-003", &["rust"]),
     ("TYP-006", &["rust"]),
     ("PRF-003", &["rust"]),
     ("PRF-005", &["rust"]),
@@ -974,6 +980,7 @@ const PROVEN: &[&str] = &[
     "SUP-005",
     "ERR-001",
     "TYP-006",
+    "ERR-003",
     "PRF-003",
     "PRF-005",
     "PRF-006",
