@@ -98,7 +98,7 @@ kb_refs = []
 remediation = "Return a typed error for bad input, use checked accessors, and reserve unwrap or expect for invariants with a written justification."
 related = ["ERR-004"]
 lifecycle = "experimental"
-checked_today = "Rust only, opt-in (check ERR-003): tracked production .rs files parsed with syn, tests skipped. Within one function, a value from env::args, env::args_os or stdin (the call chain, a let bound from it, or a read_line or read_to_string buffer) that is unwrapped, expected or indexed is one High finding at medium confidence. Cleared by an INVARIANT, SAFETY or UNWRAP-OK comment, or for indexing by a len, is_empty or get call on the same name. The program name and the I/O result of a read are not reported. Not judged: input crossing a function boundary, network, file or environment input, match and if-let bindings, closure parameters, other languages."
+checked_today = "Rust only, opt-in (check ERR-003): tracked production .rs files parsed with syn, tests skipped. Within one function, a value from env::args, env::args_os or stdin (the call chain, a let bound from it, or a read_line or read_to_string buffer) that is unwrapped, expected or indexed is one High finding at medium confidence. Cleared by an INVARIANT, SAFETY or UNWRAP-OK comment, or for indexing by a len, is_empty, get, first, last or split_first call on the same name. The program name and the I/O result of a read are not reported. Not judged: input crossing a function boundary, network, file or environment input, match and if-let bindings, closure parameters, other languages."
 
 [rule.applicability]
 languages = ["rust", "typescript", "python"]

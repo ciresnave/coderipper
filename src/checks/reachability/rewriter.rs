@@ -95,7 +95,7 @@ impl ProcMacroGuard {
                 }
             }
             if text.starts_with("#[") || text.starts_with("#![") {
-                if is_proc_macro_attribute(text) {
+                if is_proc_macro_attribute(text) || is_napi_attribute(text) {
                     self.armed = true;
                 }
                 let is_cfg_attr = is_cfg_attr(text);
@@ -198,7 +198,7 @@ fn cfg_attr_names_proc_macro(text: &str) -> bool {
                 if past_predicate
                     && matches!(
                         &text[start..i],
-                        "proc_macro" | "proc_macro_derive" | "proc_macro_attribute"
+                        "proc_macro" | "proc_macro_derive" | "proc_macro_attribute" | "napi"
                     )
                 {
                     return true;
@@ -242,6 +242,22 @@ fn close_attribute(text: &str, mut depth: i32) -> Result<usize, i32> {
         }
     }
     Err(depth)
+}
+
+/// `#[napi]`, `#[napi(..)]` or `#[napi_derive::napi]`. The macro refuses a method that is not `pub` ("only pub method
+/// supported by #[napi]"), and what it marks is called from JavaScript, so it is left alone like a proc-macro entry point.
+fn is_napi_attribute(trimmed: &str) -> bool {
+    let Some(inner) = trimmed.strip_prefix("#[") else {
+        return false;
+    };
+    let inner = inner.trim_start();
+    let inner = inner.strip_prefix("napi_derive::").unwrap_or(inner);
+    inner.strip_prefix("napi").is_some_and(|rest| {
+        !rest
+            .chars()
+            .next()
+            .is_some_and(|c| c.is_alphanumeric() || c == '_')
+    })
 }
 
 /// `#[proc_macro]`, `#[proc_macro_derive(..)]`, `#[proc_macro_attribute]`, and nothing that merely
@@ -458,6 +474,24 @@ mod tests {
 
         let stacked = "/// Docs.\n#[proc_macro_derive(Hello)]\n#[inline]\n\n// a comment\n/// more docs\n#[allow(non_snake_case)]\npub fn entry(i: TokenStream) -> TokenStream { i }\n";
         assert_eq!(rewrite_pub_to_pub_crate(stacked), stacked);
+    }
+
+    #[test]
+    fn a_napi_method_stays_pub_and_its_neighbour_does_not() {
+        for attribute in [
+            "#[napi]",
+            "#[napi(constructor)]",
+            "#[napi_derive::napi]",
+            "#[cfg_attr(feature = \"node\", napi)]",
+        ] {
+            let src = format!("impl A {{\n    {attribute}\n    pub fn kept(&self) {{}}\n    pub fn dead(&self) {{}}\n}}\n");
+            let out = rewrite_pub_to_pub_crate(&src);
+            assert!(out.contains("    pub fn kept"), "{attribute}: {out}");
+            assert!(out.contains("pub(crate) fn dead"), "{attribute}: {out}");
+        }
+        // control: a name that only starts the same way protects nothing
+        let other = rewrite_pub_to_pub_crate("#[napixel]\npub fn f() {}\n");
+        assert!(other.contains("pub(crate) fn f"), "{other}");
     }
 
     #[test]

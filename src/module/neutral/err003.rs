@@ -6,7 +6,8 @@
 //! a chain or from an earlier input value, or the buffer given to `read_line` / `read_to_string` on such a chain. Two things are a
 //! finding, each **High** severity at medium confidence:
 //! - `.unwrap()` or `.expect(..)` whose receiver chain starts at an input value;
-//! - indexing `value[i]` of an input value, unless the same function asks for `value.len()`, `value.is_empty()` or `value.get(..)`.
+//! - indexing `value[i]` of an input value, unless the same function asks for `value.len()`, `value.is_empty()`, `value.get(..)`,
+//!   `value.first()`, `value.last()` or `value.split_first()`.
 //!
 //! **Not a finding:** a site with a written invariant (TYP-006's markers); `unwrap` of the I/O result of `read_line`,
 //! `read_to_string`, `read_to_end` or `flush`; the program name (`args().next()`, `args().nth(0)`, `args[0]`); `value[..]`.
@@ -94,13 +95,16 @@ fn pattern_names(p: &Pat, out: &mut Vec<String>) {
     }
 }
 
-/// The names a function asks the size of, or reads with `get`.
+/// A call of one of these on a value shows the function considers how long it is.
+const LENGTH_CHECKS: &[&str] = &["len", "is_empty", "get", "first", "last", "split_first"];
+
+/// The names a function checks the length of.
 #[derive(Default)]
 struct Guards(BTreeSet<String>);
 
 impl<'ast> Visit<'ast> for Guards {
     fn visit_expr_method_call(&mut self, m: &'ast ExprMethodCall) {
-        if m.method == "len" || m.method == "is_empty" || m.method == "get" {
+        if LENGTH_CHECKS.iter().any(|x| m.method == x) {
             self.0.extend(ident_of(&m.receiver));
         }
         syn::visit::visit_expr_method_call(self, m);
@@ -325,6 +329,12 @@ fn f() {
         assert_eq!(lines(open), [3]);
         let guarded = "fn f() {\n    let a: Vec<String> = std::env::args().collect();\n    if a.len() < 2 { return; }\n    g(&a[1]);\n}\n";
         assert!(lines(guarded).is_empty());
+    }
+
+    #[test]
+    fn matching_on_the_first_argument_is_a_length_check() {
+        let src = "fn f() {\n    let a: Vec<String> = std::env::args().skip(1).collect();\n    match a.first() {\n        Some(_) => g(&a[1..]),\n        None => {}\n    }\n}\n";
+        assert!(lines(src).is_empty());
     }
 
     #[test]
