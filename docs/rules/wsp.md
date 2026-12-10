@@ -73,7 +73,7 @@ acceptable) is a number each organization chooses for itself.
 | WSP-003 | Internal library versions stay within the skew policy | N | built (Rust): native; the dependencies declared with `[[internal_library]]` are compared with the tags of a local checkout, and a retired one is reported. `package.json` and `pyproject.toml` are not read; the legacy check `WSP-010` overlaps in part |
 | WSP-004 | Widely used libraries are tested against their dependents before release | X | catalog record; no check yet (needs project code to run) |
 | WSP-005 | Organization policy is inherited and exceptions are waived | T | catalog record; no check yet (needs policy resolution) |
-| WSP-006 | Copied code across repositories | P | catalog record; no check yet (planned: jscpd run over several checkouts; rewritten copies would need a model) |
+| WSP-006 | Copied code across repositories | P | built (Rust, TypeScript, Python): delegated to jscpd over this repository and the checkouts declared with `[[sibling_repository]]`; rewritten copies would need a model and are not judged |
 | WSP-007 | Interfaces between repositories have contract tests | X | catalog record; no check yet (needs project code to run) |
 | WSP-008 | Conventions do not drift between repositories | N | catalog record; no check yet (planned: native comparison of generic config files) |
 | WSP-009 | Repositories forced to release together | H | catalog record; no check yet (needs a human judgment over release history) |

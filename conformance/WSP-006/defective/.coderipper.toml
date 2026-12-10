@@ -1,0 +1,3 @@
+[[sibling_repository]]
+checkout = "../sibling"
+reason = "split out of this one"

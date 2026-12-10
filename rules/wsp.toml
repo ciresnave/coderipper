@@ -197,6 +197,7 @@ kb_refs = []
 remediation = "Extract the shared code into one published library and have the repositories depend on it, or record why the copy is intentional."
 related = ["WSP-008"]
 lifecycle = "experimental"
+checked_today = "Checkouts a repository declares with [[sibling_repository]] in .coderipper.toml: jscpd compares the tracked Rust, TypeScript and Python files of both, and a block of at least 30 lines and 100 tokens with one side in each is Low, one finding per pair of files; an entry that cannot be judged is Medium. With no entry nothing is compared. Not judged: rewritten look-alikes, which side is the original, fixture, vendored and generated directories."
 
 [rule.applicability]
 languages = ["rust", "typescript", "python"]

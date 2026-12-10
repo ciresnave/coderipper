@@ -1,6 +1,6 @@
 # WSP-006: copied code across repositories (design)
 
-Status: swept and designed, nothing built. Rule record: `WSP-006` in `rules/wsp.toml`.
+Status: built (slices 1-3). Rule record: `WSP-006` in `rules/wsp.toml`.
 
 ## Sweep (2026-12-10)
 

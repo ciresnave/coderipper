@@ -320,46 +320,45 @@ fn judge_one(
     kind: Kind,
 ) -> anyhow::Result<(Vec<String>, Vec<String>, Option<String>)> {
     let name = format!("{rule}/{}", kind.dir());
-    let project = tempfile::tempdir()?;
+    // the project is a directory below the temporary one, so that a fixture's sibling repository can sit beside it
+    let holder = tempfile::tempdir()?;
+    let project = holder.path().join("project");
+    std::fs::create_dir(&project)?;
     // a rule that reads the history of the repository (MOD-006) needs more than one earlier commit: the fixture's `.history`
     // directory holds numbered steps, each the whole project at that commit, committed in order before the baseline and the fixture
     for step in history_steps(dir)? {
-        clear_worktree(project.path())?;
+        clear_worktree(&project)?;
         // stage the removal now, as for the baseline below: a file that keeps its size and timestamp from one step to the next would
         // otherwise be taken for unchanged
-        if project.path().join(".git").exists() {
-            let staged = git_command(project.path())
-                .args(["add", "-A", "-f"])
-                .output()?;
+        if project.join(".git").exists() {
+            let staged = git_command(&project).args(["add", "-A", "-f"]).output()?;
             anyhow::ensure!(
                 staged.status.success(),
                 "{name}: could not stage the removal before a history step: {}",
                 String::from_utf8_lossy(&staged.stderr).trim()
             );
         }
-        copy_tree(&step, project.path(), false)?;
-        git_commit_all(project.path()).with_context(|| {
+        copy_tree(&step, &project, false)?;
+        git_commit_all(&project).with_context(|| {
             format!(
                 "{name}: could not commit the history step {}",
                 step.display()
             )
         })?;
     }
-    if copy_baseline(dir, project.path())? {
-        git_commit_all(project.path())
+    if copy_baseline(dir, &project)? {
+        git_commit_all(&project)
             .with_context(|| format!("{name}: could not commit the fixture's baseline"))?;
         // a clone has the default branch's tip as `origin/main`: the baseline is where the change started, so a rule that asks
         // where a branch left the default branch finds it here
-        git_command(project.path())
+        git_command(&project)
             .args(["update-ref", "refs/remotes/origin/main", "HEAD"])
             .output()
             .context("could not record the fixture's baseline as origin/main")?;
-        clear_worktree(project.path())?;
+        clear_worktree(&project)?;
         // stage the removal now: a file of the fixture that has the baseline file's size and timestamp (a version bumped from
         // 0.1.0 to 0.2.0 in the same second) would otherwise be taken for unchanged and committed as the baseline's
-        let staged = git_command(project.path())
-            .args(["add", "-A", "-f"])
-            .output()?;
+        let staged = git_command(&project).args(["add", "-A", "-f"]).output()?;
         anyhow::ensure!(
             staged.status.success(),
             "{name}: could not stage the baseline's removal: {}",
@@ -368,22 +367,30 @@ fn judge_one(
     }
     // after a history step (no baseline), clear and stage the removal as the steps do: a fixture file with the size and timestamp of
     // the last step's would otherwise be taken for unchanged and the fixture committed empty
-    if project.path().join(".git").exists() {
-        clear_worktree(project.path())?;
-        let staged = git_command(project.path())
-            .args(["add", "-A", "-f"])
-            .output()?;
+    if project.join(".git").exists() {
+        clear_worktree(&project)?;
+        let staged = git_command(&project).args(["add", "-A", "-f"]).output()?;
         anyhow::ensure!(
             staged.status.success(),
             "{name}: could not stage the removal before the fixture: {}",
             String::from_utf8_lossy(&staged.stderr).trim()
         );
     }
-    copy_fixture(dir, project.path())?;
-    git_commit_all(project.path())
+    copy_fixture(dir, &project)?;
+    git_commit_all(&project)
         .with_context(|| format!("{name}: could not make the fixture a git repository"))?;
+    // a rule that compares the project with another repository (WSP-006): the fixture's `.sibling` directory becomes `../sibling`
+    let sibling = dir.join(SIBLING_DIR);
+    if sibling.is_dir() {
+        let target = holder.path().join("sibling");
+        std::fs::create_dir(&target)?;
+        copy_tree(&sibling, &target, false)?;
+        git_commit_all(&target).with_context(|| {
+            format!("{name}: could not make the fixture's sibling a git repository")
+        })?;
+    }
     if let Some(url) = &expect.origin {
-        let output = git_command(project.path())
+        let output = git_command(&project)
             .args(["remote", "add", "origin", url])
             .output()?;
         anyhow::ensure!(
@@ -392,7 +399,7 @@ fn judge_one(
             String::from_utf8_lossy(&output.stderr).trim()
         );
     }
-    let ctx = CheckContext::new(project.path().to_path_buf());
+    let ctx = CheckContext::new(project.clone());
     let request = Request::new(
         &ctx,
         None,
@@ -539,6 +546,8 @@ const BASELINE_DIR: &str = ".baseline";
 
 /// The directory of a fixture that holds its earlier commits, one numbered directory per commit, oldest first.
 const HISTORY_DIR: &str = ".history";
+/// The directory of a fixture that holds a second repository, put beside the project as `../sibling`.
+const SIBLING_DIR: &str = ".sibling";
 
 /// The step directories of a fixture's `.history`, in name order (none when it has no history).
 fn history_steps(from: &Path) -> anyhow::Result<Vec<std::path::PathBuf>> {
@@ -561,7 +570,12 @@ fn copy_tree(from: &Path, to: &Path, top: bool) -> anyhow::Result<()> {
     for entry in std::fs::read_dir(from)? {
         let entry = entry?;
         let name = entry.file_name();
-        if top && (name == "expect.toml" || name == BASELINE_DIR || name == HISTORY_DIR) {
+        if top
+            && (name == "expect.toml"
+                || name == BASELINE_DIR
+                || name == HISTORY_DIR
+                || name == SIBLING_DIR)
+        {
             continue;
         }
         let target = to.join(&name);

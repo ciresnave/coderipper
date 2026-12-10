@@ -37,7 +37,7 @@ const SYSTEM_FILE_NAME: &str = "coderipper.toml";
 /// What a repository's own file may set. Everything else is skipped with a warning. Adding a key here is a deliberate act and a
 /// CHANGELOG line: a key wrongly added cannot be taken back.
 pub(crate) const REPOSITORY_MAY_SET: &str =
-    "[[allow]], [[tracks]], [[internal_library]], [[interface]], [[skip_member]], [[cli_waiver]], [buf], [reachability], [architecture], [sup016] and profile";
+    "[[allow]], [[tracks]], [[internal_library]], [[sibling_repository]], [[interface]], [[skip_member]], [[cli_waiver]], [buf], [reachability], [architecture], [sup016] and profile";
 
 /// How findings are written to stdout (`--message-format`, and the key of the same name).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
@@ -103,6 +103,9 @@ pub(crate) struct ConfigFile {
     /// `[[internal_library]]`: the dependencies `WSP-003` holds to a version-skew policy (see [`InternalLibrary`]).
     #[serde(default)]
     pub internal_library: Vec<InternalLibrary>,
+    /// `[[sibling_repository]]`: the checkouts `WSP-006` looks for copied code in (see [`SiblingRepository`]).
+    #[serde(default)]
+    pub sibling_repository: Vec<SiblingRepository>,
     /// `[[interface]]`: packages that version by their own interface (see [`InterfaceEntry`]).
     #[serde(default)]
     pub interface: Vec<InterfaceEntry>,
@@ -333,6 +336,23 @@ pub(crate) struct InternalLibrary {
 pub(crate) fn internal_libraries(text: &str) -> Result<Vec<InternalLibrary>, String> {
     ConfigFile::parse(text, Path::new(FILE_NAME))
         .map(|f| f.internal_library)
+        .map_err(|e| e.to_string())
+}
+
+/// One `[[sibling_repository]]` entry of `WSP-006`. Read from the repository's own file only.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct SiblingRepository {
+    /// A local checkout of another repository, relative to this repository's root.
+    pub checkout: String,
+    /// Why the entry is here.
+    pub reason: String,
+}
+
+/// The `[[sibling_repository]]` entries of a `.coderipper.toml` text, or an error message when the file does not parse.
+pub(crate) fn sibling_repositories(text: &str) -> Result<Vec<SiblingRepository>, String> {
+    ConfigFile::parse(text, Path::new(FILE_NAME))
+        .map(|f| f.sibling_repository)
         .map_err(|e| e.to_string())
 }
 

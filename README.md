@@ -511,6 +511,24 @@ coderipper check API-001 --profile extended
 
 It compares the crate (every library of the workspace when the root `Cargo.toml` has a `[workspace]` table) with a **baseline**: the newest release tag below `HEAD` (`v1.2.3` or `1.2.3`; a pre-release tag is not a release), else the merge-base of `HEAD` with `origin/HEAD`, `origin/main` or `origin/master`. It builds the public interface of both sides (so the project's build scripts and procedural macros run, and cargo may download dependencies), runs the tool's lints, and compares the verdict with your version bump: a removed function, struct, enum variant or module, a changed signature and the like, released without the major version (before 1.0, the second number), is a **High** finding at the place the item was in the baseline (a removed item has no place now, and the finding says so). The same change released as a breaking one passes. It runs in a scratch directory with `CARGO_TARGET_DIR` inside it, so nothing is written into your project. No release tag and no default branch, a project with no library target, a missing tool, a platform the lock pins no build for: a reported gap, never a pass. A report that cannot be read is an error, never "no findings".
 
+### Rule run by a tool: `WSP-006`
+
+`WSP-006` (copied code across repositories) is run by [jscpd](https://github.com/kucherenko/jscpd) (MIT, an external process, never linked), from the release build the lock pins. It compares only what you declare:
+
+```toml
+# .coderipper.toml
+[[sibling_repository]]
+checkout = "../other"                 # a local checkout of another repository
+reason = "split out of this one"
+```
+
+```sh
+coderipper tools install jscpd --install-tools     # once; or pass --install-tools to the run itself
+coderipper check WSP-006 --profile extended
+```
+
+The **tracked** Rust, TypeScript and Python files of both repositories are copied to a scratch directory (so neither one's jscpd configuration is read), and a block of at least 30 lines and 100 tokens with one side in each is **Low**, one finding per pair of files. Copies inside one repository are not this rule's. An entry that is not a git checkout, or has no such file, is a finding; with no entry nothing is compared and the rule is a reported gap. Not judged: rewritten look-alikes, which side is the original, files over 1 MB, and directories of fixtures, vendored or generated code. jscpd's own ignore comments are honoured.
+
 ### Rule run by a tool: `API-007`
 
 `API-007` (database migrations are safe step by step) is run by [squawk](https://github.com/sbdchd/squawk) (Apache-2.0, an external process, never linked), a linter for PostgreSQL migrations, from the single-file release build the lock pins.
