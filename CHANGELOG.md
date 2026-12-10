@@ -6,6 +6,11 @@ to crates.io on 2026-10-12** (the PM read `yanked=false` back); crates.io also l
 yanked (read from the registry API on 2026-10-14), though their entries below still say "proposed"; 0.3.0 - 0.6.2 were not published, and none of these is
 recorded here as tagged on GitHub: the earlier ones are the versions of `main` at each merge.
 
+## 0.48.24 - 2026-12-09 (proposed, Additive: SEC-002 precision fix)
+
+**`SEC-002` and `OPS-006` no longer report a Rust field access as a Vault token** (#394). In a `.rs` file, a `vault-service-token`
+match shaped like a camelCase field access is not a finding. The one waiver for such a line (vulkane) is removed.
+
 ## 0.48.23 - 2026-12-08 (proposed, Additive: MOD-011 rooted mode (opt-in))
 
 **`MOD-011` can judge reachability from declared entry points.** With `[reachability] scip_index` (a `rust-analyzer scip` index of the
