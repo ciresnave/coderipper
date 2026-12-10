@@ -220,7 +220,22 @@ fn stale_finding(waiver: &Waiver, project: &str) -> Finding {
 /// The configuration gitleaks is run with, written to the scratch directory: its default rules and nothing the analysed repository
 /// supplies. (Left alone, gitleaks reads `.gitleaks.toml` and `.gitleaksignore` from the repository it scans, so the project could
 /// silence its own findings; the project's way to suppress a finding is the `.coderipper.toml` allowlist, which is visible.)
-const CONFIG: &str = "[extend]\nuseDefault = true\n";
+///
+/// One precision exception (issue #394): `vault-service-token` is `s.` and 24 letters or digits, which is also a Rust field access
+/// on a closure parameter `s` with a 24-character camelCase field (Vulkan's `storageBuffer16BitAccess`). Such a match is not reported,
+/// only in a `.rs` file and only when every capital starts a word of three or more letters; a random token almost never has that
+/// shape.
+const CONFIG: &str = r#"[extend]
+useDefault = true
+
+[[rules]]
+id = "vault-service-token"
+[[rules.allowlists]]
+condition = "AND"
+regexTarget = "secret"
+paths = ['''\.rs$''']
+regexes = ['''^s\.[a-z]+(?:[0-9]{0,3}[A-Z][a-z]{2,})+$''']
+"#;
 
 /// `core.longpaths=true` for the `git` gitleaks runs, through git's environment configuration (not the repository's or the user's
 /// config). Without it Windows git warns "Filename too long" for every directory of a tracked path past 260 characters, gitleaks logs

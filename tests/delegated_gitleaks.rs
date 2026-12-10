@@ -567,3 +567,52 @@ fn a_path_past_260_characters_does_not_make_the_scan_a_failure() {
     );
     assert!(!err.contains("did not read the history"), "{err}");
 }
+
+/// Issue #394. The token-shaped strings are joined at run time so this file holds none of them.
+#[test]
+fn a_camel_case_field_access_in_rust_is_not_a_vault_token_and_a_random_one_still_is() {
+    if offline() {
+        eprintln!("SKIPPED: CODERIPPER_SKIP_NETWORK_TESTS is set");
+        return;
+    }
+    let field = ["s", ".storageBuffer16BitAccess"].concat();
+    let token = ["s", ".q7Hf2LmZ9xKd4RtB8vNc3WpY"].concat();
+    let dir = tempfile::tempdir().unwrap();
+    let d = dir.path();
+    std::fs::write(d.join("field.rs"), format!("let a = {field} != 0;\n")).unwrap();
+    std::fs::write(
+        d.join("token.rs"),
+        format!("const T: &str = \"{token}\";\n"),
+    )
+    .unwrap();
+    // not Rust: the exception does not apply
+    std::fs::write(d.join("field.txt"), format!("x = {field}\n")).unwrap();
+    git(d, &["init", "-q"]);
+    git(d, &["config", "user.email", "t@example.com"]);
+    git(d, &["config", "user.name", "t"]);
+    git(d, &["add", "-A"]);
+    git(d, &["commit", "-q", "-m", "init"]);
+    let assert = coderipper(tools_dir())
+        .args([
+            "check",
+            "SEC-002",
+            "--deny",
+            "none",
+            "--profile",
+            "extended",
+            "--message-format",
+            "json",
+            "--project",
+        ])
+        .arg(d)
+        .assert()
+        .code(0);
+    let out = String::from_utf8_lossy(&assert.get_output().stdout).to_string();
+    let found = |file: &str| {
+        out.lines()
+            .any(|l| l.contains("coderipper-finding") && l.contains(file))
+    };
+    assert!(found("token.rs"), "{out}");
+    assert!(found("field.txt"), "{out}");
+    assert!(!found("field.rs"), "{out}");
+}

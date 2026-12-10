@@ -268,7 +268,6 @@ mod tests {
                 "4e7b7b09ff9b50d335ce2c7bff2c63bcca4849fc:src/message.rs:generic-api-key:479",
                 "debf24bb29d05560ac8da917547a4145d108fb0e:src/examples_support.rs:private-key:142",
                 "54422f2638b43c44d20d934ad130a72781524fc4:ROADMAP.md:generic-api-key:17",
-                "9ac77dcbf657de6f846dd3dc00b6e4358fb6a281:vulkane/src/safe/physical.rs:vault-service-token:680",
                 "55137e13b0e919945149a3ff53832735cf7724c1:src/tokens/keyring.rs:private-key:67",
                 "d9b3937c7c454a3e92935924327977472a73c322:src/tokens/keyring.rs:private-key:67",
                 "07a8ff29bd706e74f2108e51c834a44ec366aeea:src/pcclient.rs:generic-api-key:244",
@@ -340,19 +339,6 @@ mod tests {
                 "{repo} {file} {rule} {line}"
             );
         }
-    }
-
-    #[test]
-    fn the_vulkane_waiver_is_pinned_to_its_repository() {
-        let l = list();
-        let w = l
-            .iter()
-            .find(|w| {
-                w.fingerprint()
-                    .starts_with("9ac77dcbf657de6f846dd3dc00b6e4358fb6a281:")
-            })
-            .expect("vulkane waiver present");
-        assert_eq!(w.repo, "ThinkersJournal/vulkane");
     }
 
     #[test]
