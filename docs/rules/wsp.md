@@ -70,7 +70,7 @@ acceptable) is a number each organization chooses for itself.
 | :--- | :--- | :--- | :--- |
 | WSP-001 | Every repository is registered with an owner | N | built: native; a `CODEOWNERS` file exists and names a default (`*`) owner. The importance-level inventory is not checked |
 | WSP-002 | Cross-repository dependencies point the right way and do not loop | A | catalog record; no check yet (needs a declared architecture) |
-| WSP-003 | Internal library versions stay within the skew policy | N | catalog record; no check yet (planned: native manifest comparison per ecosystem); the legacy check `WSP-010` overlaps in part |
+| WSP-003 | Internal library versions stay within the skew policy | N | built (Rust): native; the dependencies declared with `[[internal_library]]` are compared with the tags of a local checkout, and a retired one is reported. `package.json` and `pyproject.toml` are not read; the legacy check `WSP-010` overlaps in part |
 | WSP-004 | Widely used libraries are tested against their dependents before release | X | catalog record; no check yet (needs project code to run) |
 | WSP-005 | Organization policy is inherited and exceptions are waived | T | catalog record; no check yet (needs policy resolution) |
 | WSP-006 | Copied code across repositories | P | catalog record; no check yet (planned: jscpd run over several checkouts; rewritten copies would need a model) |

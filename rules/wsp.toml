@@ -124,6 +124,7 @@ kb_refs = []
 remediation = "Upgrade the consumer to a release inside the policy window, or move off the retired library by its published retirement date."
 related = ["WSP-008"]
 lifecycle = "experimental"
+checked_today = "Dependencies a repository declares as its own with [[internal_library]] in .coderipper.toml, against the root Cargo.lock: more than max_behind releases (v<version> tags of a local checkout) newer than the version in use is Medium; a dependency past its retired date is High; an entry that cannot be judged is Medium. Not applicable with no entry or no tracked Cargo.lock. Not judged: package.json and pyproject.toml, releases the checkout has not fetched, age in days."
 
 [rule.applicability]
 languages = ["rust", "typescript", "python"]

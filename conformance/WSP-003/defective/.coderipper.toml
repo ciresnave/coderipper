@@ -1,0 +1,4 @@
+[[internal_library]]
+package = "old-bus"
+retired = "2020-01-01"
+reason = "replaced by new-bus"

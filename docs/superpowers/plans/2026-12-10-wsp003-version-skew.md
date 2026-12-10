@@ -1,6 +1,6 @@
 # WSP-003: internal library version skew (design)
 
-Status: design only, nothing built. Rule record: `WSP-003` in `rules/wsp.toml`.
+Status: slices 1 and 2 built for Rust. Rule record: `WSP-003` in `rules/wsp.toml`.
 
 ## What is judged
 
@@ -43,7 +43,7 @@ count only when the version in use is itself a pre-release.
 
 One finding per package and version in use, located at `Cargo.lock`.
 
-## Errors, never a pass
+## Cannot be judged: a Medium finding, never a pass
 
 A checkout that is missing, is not a git repository or has no `v*` tag; an entry naming a package the lock file
 does not have (stale declaration); two entries for one package; a `retired` value that is not a date.
@@ -56,8 +56,8 @@ whether the upgrade would compile.
 ## Slices
 
 1. Config table, parsed and validated, listed among the known keys in `src/config.rs`.
-2. Neutral module `wsp003.rs`: lock file against tags; conformance `defective` and `sound` fixtures. The
-   fixtures need a library repository with tags, so check first what the conformance runner can set up.
+2. Neutral module `wsp003.rs`: lock file against tags. The conformance fixtures cover `retired` only (a
+   fixture cannot carry a second repository); the tag comparison is covered by unit tests.
 3. Catalog `checked_today`, the row in `docs/rules/wsp.md`, README row, changelog fragment.
 
 ## Open
