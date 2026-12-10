@@ -1,6 +1,6 @@
 # ERR-005 design: an error's cause is dropped when it is rewrapped
 
-Status: design only, not built. Base: `origin/main` 809293d.
+Status: slice 1 built. Base: `origin/main` 809293d.
 
 ## What the check reads (slice 1: Rust, native, `syn`)
 
@@ -40,6 +40,17 @@ replaced by a fixed message (true: the reason is lost), and `strip_prefix` (noth
 2. Re-run over the same repositories; read 30 random findings and record the true share here. Below 70% true,
    add silencers or keep the rule unbuilt.
 3. README row, `docs/rules/err.md` row, `checked_today` in `rules/err.toml`, `changelog.d/` fragment.
+
+## Result (2026-12-10)
+
+Same seven repositories, one finding per site, 30 random findings read by hand each time. "True" means the dropped error
+held a reason that the new one does not say.
+
+- As designed: 373 findings, 18 of 30 true (60%). Below the bar. The false ones were mostly errors that hold nothing:
+  a random generator's `fill`, `env::var`, `Regex::new` on a literal, a NUL byte found by `CString` / `CStr`.
+- With those silenced: 304 findings, 21 of 30 true (70%) on a new sample that excluded the first. The bar is met with no
+  margin. `SecureRandom::fill(..)` written as a path (two of the false ones) was silenced after this reading.
+- The commonest false finding left: a number parse whose new message already shows the rejected input.
 
 ## Later slices
 
