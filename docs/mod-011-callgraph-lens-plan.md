@@ -67,8 +67,23 @@ measurement, **not Fuel's real entry points**: `resolve` = `RouteCache::resolve`
 | `fuel_dispatch::ranker::route_picker::pick_route` | `resolve` | rooted |
 
 "Reported by" is the finding at the function's own line; where the default mode already reports a line, the rooted finding is not repeated.
-**Not yet accepted:** `pick_route` and `default_rules`/`capability_gated_rules` agree with the audit. `optimize_to_fixpoint` is reached
-from `region`, and the audit's question (from `jit`, not from `realize`) needs Fuel's real roots and an index built with `jit`.
+Those roots were chosen for the measurement; the acceptance run below replaces them.
+
+## Acceptance run: Fuel's entry points, `jit` index (2026-12-10)
+
+Fuel `cadba584a`, `rust-analyzer 1.100.1 scip .` with `cargo.features = ["fuel-dispatch/jit"]` (827 s). Root sets from the Fuel lane's list:
+`realize` (51 functions: `PipelinedExecutor::realize*`, the `pipelined_bridge`, `lazy` and `inference_context` realize functions) and `jit`
+(`jit_request_for_unplaceable_fused`, `adopt_from_response`, `fuel_graph::jit::match_region`). All 54 resolved.
+
+| function | reached from | audit | agree? |
+| --- | --- | --- | --- |
+| `fuel_dispatch::ranker::route_picker::pick_route` | no set | not called on the realize path | yes |
+| `fuel_graph::opt::RuleRegistry::default_rules` | no set | absent on realize | yes |
+| `fuel_graph::opt::RuleRegistry::capability_gated_rules` | no set | absent on realize | yes |
+| `fuel_graph::opt::RuleRegistry::optimize_to_fixpoint` | `jit` only | absent on realize | yes |
+
+**Accepted on all three rows, for the non-CUDA build.** CUDA was not enabled, so the `*_cuda` realize functions and the `jit` roots
+`ingest_one`, `verify_candidate` and `load_synth_kernel` are not in the index and were left out; the run names 67 source files as not analysed.
 
 ## Design
 
