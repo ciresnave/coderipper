@@ -68,6 +68,7 @@ mod rel002;
 mod rel009;
 mod rust_package;
 mod rust_src;
+mod sec001;
 mod sec004;
 mod sec005;
 mod sec007;
@@ -252,6 +253,10 @@ const RULES: &[Rule] = &[
     Rule {
         id: "ERR-005",
         judge: err005::judge,
+    },
+    Rule {
+        id: "SEC-001",
+        judge: sec001::judge,
     },
     Rule {
         id: "SEC-005",
@@ -518,7 +523,7 @@ pub fn opt_in_rule_ids() -> &'static [&'static str] {
         "EFX-002", "CON-011", "OPS-003", "ERR-009", "TST-006", "TST-004", "TST-009", "SUP-010",
         "EFX-007", "CON-010", "REL-009", "TYP-002", "EXT-004", "COR-006", "API-008", "CON-012",
         "RDB-003", "SUP-021", "COR-012", "DOC-003", "PRF-006", "MOD-007", "EFX-005", "RDB-002",
-        "OPS-002", "TYP-004", "ERR-007", "OPS-007", "ERR-002", "REL-002", "ERR-003", "ERR-005",
+        "OPS-002", "TYP-004", "ERR-007", "OPS-007", "ERR-002", "REL-002", "ERR-003", "ERR-005", "SEC-001",
     ]
 }
 
@@ -882,6 +887,7 @@ const READS_ONLY: &[(&str, &[&str])] = &[
     ("COR-001", &["rust"]),
     ("ERR-004", &["rust"]),
     ("ERR-005", &["rust"]),
+    ("SEC-001", &["rust"]),
     ("SEC-005", &["rust"]),
     ("EXT-003", &["rust"]),
     ("TYP-007", &["rust"]),
@@ -969,6 +975,7 @@ const PROVEN: &[&str] = &[
     "COR-001",
     "ERR-004",
     "ERR-005",
+    "SEC-001",
     "SEC-005",
     "EXT-003",
     "TYP-007",
