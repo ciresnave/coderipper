@@ -179,6 +179,9 @@ pub(crate) struct ReachabilitySettings {
 #[serde(deny_unknown_fields)]
 pub(crate) struct RootSet {
     pub items: Vec<String>,
+    /// Functions this set is expected to reach: each one it does not is a finding that names the sets that do.
+    #[serde(default)]
+    pub expects: Vec<String>,
 }
 
 impl ReachabilitySettings {

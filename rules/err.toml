@@ -98,6 +98,7 @@ kb_refs = []
 remediation = "Return a typed error for bad input, use checked accessors, and reserve unwrap or expect for invariants with a written justification."
 related = ["ERR-004"]
 lifecycle = "experimental"
+checked_today = "Rust only, opt-in (check ERR-003): tracked production .rs files parsed with syn, tests skipped. Within one function, a value from env::args, env::args_os or stdin (the call chain, a let bound from it, or a read_line or read_to_string buffer) that is unwrapped, expected or indexed is one High finding at medium confidence. Cleared by an INVARIANT, SAFETY or UNWRAP-OK comment, or for indexing by a len, is_empty, get, first, last or split_first call on the same name. The program name and the I/O result of a read are not reported. Not judged: input crossing a function boundary, network, file or environment input, match and if-let bindings, closure parameters, other languages."
 
 [rule.applicability]
 languages = ["rust", "typescript", "python"]
@@ -148,6 +149,8 @@ kb_refs = []
 remediation = "Wrap the error at the boundary with a message naming the operation and resource, and chain the original error as its cause."
 related = ["ERR-004", "ERR-001"]
 lifecycle = "experimental"
+
+checked_today = "Rust only, from the source (syn): tracked .rs files outside vendored, fixture and development directories (tests, benches, examples, tools, scripts, build.rs, tests.rs-style files), items under cfg(test) and test functions skipped. A call .map_err(closure) whose one parameter is _ or begins with _ is one Low finding at Low confidence per site: the closure cannot attach the original error as a cause. Silent: a comment on the line of the map_err or the line above, and a receiver whose error carries nothing worth keeping, by the last call before map_err: strip_prefix, try_into, try_from, send, try_send, timeout, fill (a random generator), env::var and env::var_os, CString::new, CStr::from_bytes_with_nul, Regex::new on a literal, and lock, read or write with no arguments. Opt-in (check ERR-005). Not judged: whether the new message says what was attempted, whether the failure crosses a component, a match arm Err(_) => Err(..), .ok().ok_or(..), a closure that binds the error under an ordinary name and ignores it, macro bodies, TypeScript and Python."
 
 [rule.applicability]
 languages = ["rust", "typescript", "python"]

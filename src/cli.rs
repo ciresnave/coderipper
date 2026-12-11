@@ -1357,6 +1357,9 @@ coderipper: {} rule(s) COULD NOT RUN, which is not \"no findings\": {}",
                 }
                 println!("{line}");
             }
+            for item in crate::checks::reachability::take_item_facts() {
+                println!("{}", serde_json::to_string(&item)?);
+            }
             for report in reports.iter().flatten() {
                 let limit = if coverage == Some(CoverageMode::Full) {
                     usize::MAX

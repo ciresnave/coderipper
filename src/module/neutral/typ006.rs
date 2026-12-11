@@ -16,7 +16,7 @@
 //! `unwrap_or`, `unwrap_or_else`, `unwrap_or_default`, `unwrap_err` and `expect_err` are not sites.
 //!
 //! **Why opt-in:** it runs when asked for by id (`check TYP-006`) and in no profile, because it fires widely across the portfolio;
-//! the corpus counts are in the changelog. It is also the static core of `ERR-003`, which is not built.
+//! the corpus counts are in the changelog. `ERR-003` is the narrower check of the sites that read input.
 //!
 //! **What it cannot see:** another language (the catalog rule also names TypeScript's `!`); whether the receiver is a `Result`, an
 //! `Option` or a type of its own with an `unwrap` method (`syn` has no types); an `unwrap` inside a macro's tokens; whether a
@@ -61,7 +61,7 @@ fn begins_with_marker(comment: &str) -> bool {
 }
 
 /// Whether a comment beginning with a marker sits on the previous line or on any of the lines `first..=last` (1-based).
-fn marker_beside(lines: &[&str], first: u32, last: u32) -> bool {
+pub(super) fn marker_beside(lines: &[&str], first: u32, last: u32) -> bool {
     let first = first.max(1) as usize;
     let last = (last as usize).max(first);
     let prev = (first >= 2)

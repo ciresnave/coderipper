@@ -51,6 +51,40 @@ Same index, Fuel `6b66664`. Two roots chosen for the measurement, not Fuel's rea
 indexed definitions. `default_rules` and `capability_gated_rules` are reported; `pick_route` and `optimize_to_fixpoint` are not.
 One release run: `fuel-graph` 30 s (467 findings), `fuel-dispatch` 10 s (482 findings). Every package parses the index again.
 
+## Slice 6 result: the Fuel table from a real run (2026-12-08)
+
+Same index, Fuel `6b66664`, `--project fuel-graph` and `--project fuel-dispatch`, `--message-format json`. Root sets chosen for the
+measurement, **not Fuel's real entry points**: `resolve` = `RouteCache::resolve`, expecting nothing; `region` =
+`runtime_fused::region_base_map_hash`, expecting `pick_route` (in `fuel-dispatch`) and `optimize_to_fixpoint` (in `fuel-graph`).
+
+| function | reached from | reported by |
+| --- | --- | --- |
+| `fuel_graph::opt::RuleRegistry::default_rules` | no set | default mode |
+| `fuel_graph::opt::RuleRegistry::capability_gated_rules` | no set | rooted |
+| `fuel_graph::opt::RuleRegistry::optimize_to_fixpoint` | `region` | nothing |
+| `fuel_graph::opt::lower_to_base_map` | `region` | nothing |
+| `fuel_dispatch::ranker::route_picker::RouteCache::resolve` | `resolve` | nothing |
+| `fuel_dispatch::ranker::route_picker::pick_route` | `resolve` | rooted |
+
+"Reported by" is the finding at the function's own line; where the default mode already reports a line, the rooted finding is not repeated.
+Those roots were chosen for the measurement; the acceptance run below replaces them.
+
+## Acceptance run: Fuel's entry points, `jit` index (2026-12-10)
+
+Fuel `cadba584a`, `rust-analyzer 1.100.1 scip .` with `cargo.features = ["fuel-dispatch/jit"]` (827 s). Root sets from the Fuel lane's list:
+`realize` (51 functions: `PipelinedExecutor::realize*`, the `pipelined_bridge`, `lazy` and `inference_context` realize functions) and `jit`
+(`jit_request_for_unplaceable_fused`, `adopt_from_response`, `fuel_graph::jit::match_region`). All 54 resolved.
+
+| function | reached from | audit | agree? |
+| --- | --- | --- | --- |
+| `fuel_dispatch::ranker::route_picker::pick_route` | no set | not called on the realize path | yes |
+| `fuel_graph::opt::RuleRegistry::default_rules` | no set | absent on realize | yes |
+| `fuel_graph::opt::RuleRegistry::capability_gated_rules` | no set | absent on realize | yes |
+| `fuel_graph::opt::RuleRegistry::optimize_to_fixpoint` | `jit` only | absent on realize | yes |
+
+**Accepted on all three rows, for the non-CUDA build.** CUDA was not enabled, so the `*_cuda` realize functions and the `jit` roots
+`ingest_one`, `verify_candidate` and `load_synth_kernel` are not in the index and were left out; the run names 67 source files as not analysed.
+
 ## Design
 
 - The audit's question is not "is there a production caller" but "is it reachable from the **realize** path". That is reachability from a **declared root set**,

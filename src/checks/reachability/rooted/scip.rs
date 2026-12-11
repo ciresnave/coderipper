@@ -13,11 +13,11 @@ pub(super) struct Occurrence {
     pub enclosing: Option<(u32, u32)>,
 }
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub(super) struct Document {
     /// Relative to the indexed workspace root, with `/` separators.
     pub path: String,
-    pub occurrences: Vec<Occurrence>,
+    pub occurrences: std::sync::Arc<[Occurrence]>,
 }
 
 struct Reader<'a>(&'a [u8]);
@@ -121,18 +121,18 @@ fn occurrence(bytes: &[u8]) -> anyhow::Result<Option<Occurrence>> {
 
 fn document(bytes: &[u8]) -> anyhow::Result<Document> {
     let mut r = Reader(bytes);
-    let mut doc = Document {
-        path: String::new(),
-        occurrences: Vec::new(),
-    };
+    let (mut path, mut occurrences) = (String::new(), Vec::new());
     while let Some((number, value)) = r.field()? {
         match (number, value) {
-            (1, Value::Bytes(b)) => doc.path = std::str::from_utf8(b)?.replace('\\', "/"),
-            (2, Value::Bytes(b)) => doc.occurrences.extend(occurrence(b)?),
+            (1, Value::Bytes(b)) => path = std::str::from_utf8(b)?.replace('\\', "/"),
+            (2, Value::Bytes(b)) => occurrences.extend(self::occurrence(b)?),
             _ => {}
         }
     }
-    Ok(doc)
+    Ok(Document {
+        path,
+        occurrences: occurrences.into(),
+    })
 }
 
 /// The documents of the index in `bytes`.

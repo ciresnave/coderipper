@@ -6,6 +6,20 @@ to crates.io on 2026-10-12** (the PM read `yanked=false` back); crates.io also l
 yanked (read from the registry API on 2026-10-14), though their entries below still say "proposed"; 0.3.0 - 0.6.2 were not published, and none of these is
 recorded here as tagged on GitHub: the earlier ones are the versions of `main` at each merge.
 
+## 0.48.25 - 2026-12-10 (proposed, Feature: a new opt-in rule)
+
+**ERR-003 is built in part: Rust, command-line and stdin input, opt-in.** `coderipper check ERR-003` reports an `unwrap`, `expect` or index, within one function, of a value read from `env::args` or `stdin`. It is in no profile, so nothing changes for a default run. Input that crosses a function boundary, network and file input, and other languages are not judged.
+
+**ERR-005 is built in part (Rust, opt-in).** `coderipper check ERR-005` reports `.map_err(|_| ..)`, where the original error is dropped and the new one cannot carry it as its cause (Low severity, Low confidence). A comment beside the site silences it, and so does a receiver whose error carries nothing (conversions, channel sends, lock poison, timeouts, random fill, unset environment variables, literal regexes, C-string NUL checks). In no profile.
+
+**`MOD-011` rooted mode compares root sets.** `[reachability.roots.<name>] expects = ["crate_name::path::function"]` names what that
+set should reach; a function it does not reach is reported with the sets that do. `--message-format json` also prints one
+`coderipper-item` line per function of the package (`path`, `file`, `line`, `reached_from`).
+
+**MOD-011 runs on crates with `#[napi]` methods.** The visibility rewrite made them `pub(crate)`, which the macro refuses ("only pub method supported by #[napi]"), so the check ended as could-not-run (exit 3). An item marked `#[napi]` now stays `pub`, as a proc-macro entry point does.
+
+**SEC-001 has a first, partial check (Rust, opt-in).** `coderipper check SEC-001` reports a shell script built from values (`Command::new("sh").arg("-c").arg(format!(..))` and its like) and an archive entry name joined to a path with no traversal check (High severity, Low confidence). It is a syntactic floor, not taint analysis. In no profile.
+
 ## 0.48.24 - 2026-12-09 (proposed, Additive: SEC-002 precision fix)
 
 **`SEC-002` and `OPS-006` no longer report a Rust field access as a Vault token** (#394). In a `.rs` file, a `vault-service-token`

@@ -69,7 +69,7 @@ checks are implemented in CodeRipper at present, and none of them covers securit
 
 | Rule | Title | Class | Checked by |
 | :--- | :--- | :--- | :--- |
-| SEC-001 | No unsanitised taint flow to dangerous sinks | P | no check yet; planned: Semgrep taint mode for Rust, TypeScript and Python (taint support is limited) |
+| SEC-001 | No unsanitised taint flow to dangerous sinks | P | built in part, **opt-in** (runs when named, in no profile): native, Rust only, `syn`, a floor of two shapes (a shell script built from values; an archive entry name joined to a path with no traversal check), High severity at Low confidence. Real taint flow is not read; planned: Semgrep taint mode for Rust, TypeScript and Python (taint support is limited) |
 | SEC-002 | No committed secrets | N | delegated to gitleaks (`--profile extended`; scans the whole git history; needs the tool installed, else a reported gap) |
 | SEC-003 | Authorization on every entry point | P | no check yet; planned: route inventory joined to auth middleware for TypeScript and Python; Rust needs framework mapping and a model |
 | SEC-004 | No cryptography misuse | P | built in part (4a hard-coded key material, 4b TLS verification off, High; 4c weak algorithm in use, Info; Rust, `syn`, outside tests); the type-dependent checks (4d, 4e) not built; Semgrep for TypeScript and Bandit for Python planned |

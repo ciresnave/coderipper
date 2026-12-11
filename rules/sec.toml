@@ -20,6 +20,8 @@ remediation = "Parse and validate input at the boundary, use parameterised queri
 related = ["SEC-008"]
 lifecycle = "experimental"
 
+checked_today = "Rust only, from the source (syn), a syntactic floor of two shapes, one High finding at Low confidence per site, in tracked production .rs files (tests, tooling and vendored trees skipped). (1) Command::new of a literal shell (sh, bash, zsh, cmd, powershell, pwsh) whose argument after -c, /C or -Command is built from values: format! with an argument or inline capture, +, replace with a non-literal, or a local of the same function bound to one of these or extended with push_str. (2) An archive entry (by_index, by_name, a loop over entries()) whose name, name_raw, path or link_name is the argument of join, in a function with no enclosed_name, unpack_in, ParentDir or '..' literal. A comment on the line or the line above silences a site. Opt-in (check SEC-001). Not judged: whether the value is attacker-controlled, dataflow between functions, a shell named by a variable, SQL, outbound URLs, deserialisers, TypeScript and Python."
+
 [rule.applicability]
 languages = ["rust", "typescript", "python"]
 scopes = ["first_party"]
