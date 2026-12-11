@@ -18,6 +18,7 @@ mod con010;
 mod con012;
 mod concurrency;
 mod conflict_marker;
+mod cor002;
 mod cor003;
 mod cor006;
 mod cor007;
@@ -472,6 +473,10 @@ const RULES: &[Rule] = &[
         judge: ext001::judge,
     },
     Rule {
+        id: "COR-002",
+        judge: cor002::judge,
+    },
+    Rule {
         id: "COR-003",
         judge: cor003::judge,
     },
@@ -529,7 +534,7 @@ pub fn opt_in_rule_ids() -> &'static [&'static str] {
         "EFX-007", "CON-010", "REL-009", "TYP-002", "EXT-004", "COR-006", "API-008", "CON-012",
         "RDB-003", "SUP-021", "COR-012", "DOC-003", "PRF-006", "MOD-007", "EFX-005", "RDB-002",
         "OPS-002", "TYP-004", "ERR-007", "OPS-007", "ERR-002", "REL-002", "ERR-003", "ERR-005",
-        "SEC-001",
+        "SEC-001", "COR-002",
     ]
 }
 
@@ -951,6 +956,7 @@ const READS_ONLY: &[(&str, &[&str])] = &[
     ("ERR-002", &["rust"]),
     ("REL-002", &["rust"]),
     ("EXT-001", &["rust"]),
+    ("COR-002", &["rust"]),
     ("COR-003", &["rust"]),
     ("COR-007", &["rust"]),
     ("COR-012", &["rust"]),
@@ -1032,6 +1038,7 @@ const PROVEN: &[&str] = &[
     "ERR-002",
     "REL-002",
     "EXT-001",
+    "COR-002",
     "COR-003",
     "COR-007",
     "COR-012",
@@ -1263,12 +1270,12 @@ version = \"0.1.0\"
         // positive control: the expected rules, named, so a rule that stops reading is noticed too
         const EXPECTED: &[&str] = &[
             "API-004", "API-009", "CON-002", "CON-003", "CON-004", "CON-005", "CON-006", "CON-008",
-            "CON-010", "CON-011", "CON-012", "COR-001", "COR-003", "COR-006", "COR-007", "COR-012",
-            "EFX-002", "EFX-005", "EFX-007", "ERR-002", "ERR-004", "ERR-007", "ERR-009", "ERR-011",
-            "EXT-001", "EXT-002", "EXT-003", "EXT-004", "EXT-007", "GOV-010", "OPS-002", "PRF-003",
-            "PRF-005", "RDB-002", "RDB-003", "RDB-004", "RDB-007", "REL-001", "REL-002", "REL-009",
-            "SEC-004", "SEC-005", "SEC-012", "TST-003", "TST-004", "TST-006", "TST-009", "TYP-001",
-            "TYP-002", "TYP-004", "TYP-005", "TYP-007",
+            "CON-010", "CON-011", "CON-012", "COR-001", "COR-002", "COR-003", "COR-006", "COR-007",
+            "COR-012", "EFX-002", "EFX-005", "EFX-007", "ERR-002", "ERR-004", "ERR-007", "ERR-009",
+            "ERR-011", "EXT-001", "EXT-002", "EXT-003", "EXT-004", "EXT-007", "GOV-010", "OPS-002",
+            "PRF-003", "PRF-005", "RDB-002", "RDB-003", "RDB-004", "RDB-007", "REL-001", "REL-002",
+            "REL-009", "SEC-004", "SEC-005", "SEC-012", "TST-003", "TST-004", "TST-006", "TST-009",
+            "TYP-001", "TYP-002", "TYP-004", "TYP-005", "TYP-007",
         ];
         for id in EXPECTED {
             assert!(

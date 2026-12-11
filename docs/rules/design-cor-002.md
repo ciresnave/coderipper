@@ -1,6 +1,6 @@
 # COR-002 design note: invariant types enforce invariants in code
 
-> Design only. No code, no check. Written by the coderipper lane at `origin/main` 809293d, 2026-12-11. COR-002 stays separate from
+> The Rust half is built (`src/module/neutral/cor002.rs`); Python and TypeScript are not. Written by the coderipper lane at `origin/main` 809293d, 2026-12-11. COR-002 stays separate from
 > MOD-010 (ruled 2026-12-10, board 606 A).
 
 ## The line between COR-002 and MOD-010
@@ -68,7 +68,7 @@ TypeScript and Python claims; enums; a claim on a module or a field rather than 
 
 ## Before building
 
-- Patent sweep: `REMAINING.md` lists the row as unswept (nearest: idea 37, swept for MOD-010).
+- Patent sweep: done for the Rust half (`docs/PATENT-SWEEP.md`, the COR-002 addendum).
 - Conformance fixtures `conformance/COR-002/{clean,defective}`; the clean one must hold a wrapped-sentence "invariant:" and a
   "scale-invariant" doc.
 
