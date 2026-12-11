@@ -4,3 +4,8 @@
 rule = "COR-002"
 file = "src/main.rs"
 line = 6
+
+[[expect]]
+rule = "COR-002"
+file = "src/window.py"
+line = 1
