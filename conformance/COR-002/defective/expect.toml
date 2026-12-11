@@ -9,3 +9,8 @@ line = 6
 rule = "COR-002"
 file = "src/window.py"
 line = 1
+
+[[expect]]
+rule = "COR-002"
+file = "src/window.ts"
+line = 2

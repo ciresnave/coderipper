@@ -69,7 +69,7 @@ fn enforces(body: Node, src: &str) -> bool {
 }
 
 /// The classes of `src` that claim an invariant and do not enforce one; `None` when the grammar cannot parse it cleanly.
-pub(super) fn unenforced(src: &str) -> Option<Vec<Claimed>> {
+pub(super) fn unenforced(_path: &str, src: &str) -> Option<Vec<Claimed>> {
     let mut parser = Parser::new();
     parser
         .set_language(&tree_sitter_python::LANGUAGE.into())
