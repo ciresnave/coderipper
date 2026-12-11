@@ -128,6 +128,7 @@ fn reachable_only_from(symbol: &str, from: &[String], cyclic: bool) -> String {
 static ITEM_FACTS: std::sync::Mutex<Vec<rooted::ItemFact>> = std::sync::Mutex::new(Vec::new());
 
 /// The facts collected so far, in a stable order; they are taken, so a second run starts empty.
+#[cfg(feature = "cli")]
 pub(crate) fn take_item_facts() -> Vec<rooted::ItemFact> {
     let mut out = std::mem::take(
         &mut *ITEM_FACTS
