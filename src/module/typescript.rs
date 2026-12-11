@@ -54,7 +54,7 @@ impl TypeScriptModule {
 
 /// A tracked path that is first-party TypeScript source: right extension, not a declaration file, not under a vendored or
 /// dependency directory, not a test file (the same carve-outs the Rust rule makes for tests and fixtures).
-fn is_source(path: &str) -> bool {
+pub(crate) fn is_source(path: &str) -> bool {
     let lower = path.to_ascii_lowercase();
     let ext = lower.rsplit('.').next().unwrap_or("");
     if !EXTENSIONS.contains(&ext) || lower.ends_with(".d.ts") {
@@ -85,7 +85,7 @@ fn is_source(path: &str) -> bool {
     !(file.contains(".test.") || file.contains(".spec."))
 }
 
-fn language_for(path: &str) -> Language {
+pub(crate) fn language_for(path: &str) -> Language {
     if path.to_ascii_lowercase().ends_with(".tsx") {
         tree_sitter_typescript::LANGUAGE_TSX.into()
     } else {

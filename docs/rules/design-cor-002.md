@@ -1,6 +1,6 @@
 # COR-002 design note: invariant types enforce invariants in code
 
-> The Rust and Python halves are built (`src/module/neutral/cor002.rs`, `cor002/python.rs`); TypeScript is not. Written by the coderipper lane at `origin/main` 809293d, 2026-12-11. COR-002 stays separate from
+> The Rust, Python and TypeScript halves are built (`src/module/neutral/cor002.rs`, `cor002/python.rs`, `cor002/typescript.rs`). Written by the coderipper lane at `origin/main` 809293d, 2026-12-11. COR-002 stays separate from
 > MOD-010 (ruled 2026-12-10, board 606 A).
 
 ## The line between COR-002 and MOD-010
@@ -30,7 +30,8 @@ Any one of these, in the file that declares the type, passes it. The rule errs t
 
 - **Rust:** in any `impl` block of the type (inherent or trait): `assert!`, `assert_eq!`, `assert_ne!` or the `debug_` forms, `panic!`,
   `Err(..)`, `None` as a returned value, `bail!`, `ensure!`; an `impl TryFrom<..>` or `FromStr` for it; a `const` assertion that names it.
-- **TypeScript:** in the class body: `throw`, an `assert(..)` or `invariant(..)` call, a `.parse(` call on a schema.
+- **TypeScript:** in the class body: `throw`, an `assert(..)` or `invariant(..)` call, a `.parse(` or `.parseAsync(` call on a schema (any object but `JSON`, `Date`,
+  `path` and `url`).
 - **Python:** in the class body: `raise`, `assert`, a `@validator`, `@field_validator` or `@model_validator` decorator, an attrs
   `validator=` argument.
 

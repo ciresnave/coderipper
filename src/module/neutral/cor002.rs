@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
-//! COR-002: a type documented as upholding an invariant enforces it in code (the syntactic half, Rust and Python; **opt-in**).
+//! COR-002: a type documented as upholding an invariant enforces it in code (the syntactic half, Rust, Python and TypeScript; **opt-in**).
 //!
-//! **What this judges:** every Python class whose docstring claims one (see `python.rs`), and every `struct` and `enum` of a tracked production `.rs` file whose own doc comment claims an invariant: a
+//! **What this judges:** every Python class whose docstring claims one (see `python.rs`), every TypeScript class whose
+//! `/** .. */` comment does (see `typescript.rs`), and every `struct` and `enum` of a tracked production `.rs` file whose own doc comment claims an invariant: a
 //! heading `# Invariant` or `# Invariants` (any level), or a paragraph that **starts** with `Invariant:` or `Invariants:`, bold or
 //! not. The word elsewhere in prose is not a claim. A claiming type with no enforcement in the same file is one **Medium** finding
 //! at low confidence.
@@ -17,12 +18,14 @@
 //! `docs/rules/design-cor-002.md`.
 
 mod python;
+mod typescript;
 
 use super::conflict_marker::SKIPPED;
 use super::efx003::is_dev_path;
 use super::rust_src::{is_test_item, line_of, production_files, MAX_BYTES};
 use super::{RepoView, Verdict};
 use crate::finding::{Confidence, Finding, Location, Severity};
+use crate::module::typescript::is_source;
 use proc_macro2::{TokenStream, TokenTree};
 use quote::ToTokens;
 use syn::{Attribute, Expr, ImplItem, Item, ItemImpl, Lit, Meta};
@@ -211,8 +214,17 @@ fn python_files(view: &RepoView) -> Vec<String> {
         .collect()
 }
 
+/// The tracked TypeScript files that are production source, by the TypeScript module's own filter.
+fn typescript_files(view: &RepoView) -> Vec<String> {
+    view.paths()
+        .iter()
+        .filter(|p| is_source(p) && !is_dev_path(p))
+        .cloned()
+        .collect()
+}
+
 /// The Rust types of `text` that claim an invariant and do not enforce one; `None` when it does not parse.
-fn unenforced_rust(text: &str) -> Option<Vec<Claimed>> {
+fn unenforced_rust(_path: &str, text: &str) -> Option<Vec<Claimed>> {
     let file = syn::parse_file(text).ok()?;
     let mut facts = FileFacts::default();
     walk(&file.items, &mut facts);
@@ -249,18 +261,28 @@ fn finding(view: &RepoView, path: &str, t: &Claimed, control: String) -> Finding
 pub(super) fn judge(view: &RepoView) -> Verdict {
     let rust = production_files(view);
     let py = python_files(view);
-    if rust.is_empty() && py.is_empty() {
+    let ts = typescript_files(view);
+    if rust.is_empty() && py.is_empty() && ts.is_empty() {
         return Verdict::NotApplicable(
-            "the repository tracks no Rust or Python source outside tests, tooling and vendored trees"
+            "the repository tracks no Rust, Python or TypeScript source outside tests, tooling and vendored trees"
                 .into(),
         );
     }
     let mut out: Vec<Finding> = Vec::new();
     let mut unparsed: Vec<&str> = Vec::new();
-    type Reader = fn(&str) -> Option<Vec<Claimed>>;
-    for (files, language, read) in [
-        (&rust, "Rust", unenforced_rust as Reader),
-        (&py, "Python", python::unenforced as Reader),
+    type Reader = fn(&str, &str) -> Option<Vec<Claimed>>;
+    // A file that holds none of its language's words cannot claim anything, so it is not parsed.
+    const WORDS: &[&str] = &["Invariant"];
+    const TS_WORDS: &[&str] = &["Invariant", "@invariant"];
+    for (files, language, words, read) in [
+        (&rust, "Rust", WORDS, unenforced_rust as Reader),
+        (&py, "Python", WORDS, python::unenforced as Reader),
+        (
+            &ts,
+            "TypeScript",
+            TS_WORDS,
+            typescript::unenforced as Reader,
+        ),
     ] {
         let total = files.len();
         for path in files {
@@ -268,10 +290,10 @@ pub(super) fn judge(view: &RepoView) -> Verdict {
                 unparsed.push(path);
                 continue;
             };
-            if text.len() > MAX_BYTES || !text.contains("Invariant") {
+            if text.len() > MAX_BYTES || !words.iter().any(|w| text.contains(w)) {
                 continue;
             }
-            let Some(types) = read(&text) else {
+            let Some(types) = read(path, &text) else {
                 unparsed.push(path);
                 continue;
             };
@@ -441,6 +463,79 @@ mod tests {
             let src = format!("class R:\n    \"\"\"Invariant: never zero.\"\"\"\n\n{code}");
             assert_eq!(run_py(&src).len(), 1, "{code}");
         }
+    }
+
+    fn run_ts(path: &str, src: &str) -> Vec<Finding> {
+        match judge(&RepoView::from_files(&[(path, src)])) {
+            Verdict::Findings(f) | Verdict::Noted(f, _) => f,
+            Verdict::NotApplicable(why) => panic!("not applicable: {why}"),
+        }
+    }
+
+    #[test]
+    fn a_typescript_claim_with_no_check_is_one_finding_at_the_class() {
+        for src in [
+            "/** @invariant low <= high */\nclass Range {}\n",
+            "/**\n * A range.\n *\n * Invariants: low <= high.\n */\nexport class Range {}\n",
+            "/**\n * ## Invariant\n * low <= high\n */\nexport abstract class Range {}\n",
+            "/** @invariant low <= high */\nexport default class Range { low() { return JSON.parse('1') } }\n",
+        ] {
+            let f = run_ts("src/range.ts", src);
+            assert_eq!(f.len(), 1, "{src}: {f:?}");
+            assert_eq!(f[0].subject.as_deref(), Some("Range"));
+        }
+        let tsx = "/** @invariant x */\nclass View { render() { return <div/> } }\n";
+        assert_eq!(run_ts("src/view.tsx", tsx).len(), 1);
+    }
+
+    #[test]
+    fn typescript_prose_and_other_comments_are_not_a_claim() {
+        for src in [
+            "/** A scale-invariant transform. */\nclass S {}\n",
+            "// @invariant a line comment\nclass S {}\n",
+            "/* @invariant not a doc comment */\nclass S {}\n",
+            "/** Uses the @invariant tag elsewhere. */\nclass S {}\n",
+            "/** @invariants_of nothing */\nclass S {}\n",
+            "/** @invariant x */\nconst a = 1;\nclass S {}\n",
+        ] {
+            assert!(run_ts("src/s.ts", src).is_empty(), "{src}");
+        }
+    }
+
+    #[test]
+    fn each_kind_of_typescript_enforcement_passes_the_class() {
+        for member in [
+            "constructor(a: number) { if (a < 1) throw new Error('a') }",
+            "set(a: number) { assert(a > 0) }",
+            "set(a: number) { assert.ok(a > 0) }",
+            "set = (a: number) => { invariant(a > 0, 'a') }",
+            "constructor(a: unknown) { Schema.parse(a) }",
+            "async load(a: unknown) { await this.schema.parseAsync(a) }",
+        ] {
+            let src = format!("/** @invariant never zero */\nclass R {{\n  {member}\n}}\n");
+            assert!(run_ts("src/r.ts", &src).is_empty(), "{member}");
+        }
+    }
+
+    #[test]
+    fn a_typescript_check_on_a_nested_or_other_class_does_not_pass_it() {
+        for src in [
+            "/** @invariant x */\nclass R { make() { return class I { f() { throw 1 } } } }\n",
+            "/** @invariant x */\nclass R {}\nclass Other { f() { assert(true) } }\n",
+        ] {
+            assert_eq!(run_ts("src/r.ts", src).len(), 1, "{src}");
+        }
+    }
+
+    #[test]
+    fn typescript_test_files_are_skipped_and_a_broken_file_is_named() {
+        let claim = "/** @invariant x */\nclass S {}\n";
+        let view = RepoView::from_files(&[("src/a.test.ts", claim), ("src/lib.rs", "")]);
+        assert!(matches!(judge(&view), Verdict::Findings(f) if f.is_empty()));
+        let broken = RepoView::from_files(&[("a.ts", "/** @invariant x */\nclass {{{\n")]);
+        assert!(
+            matches!(judge(&broken), Verdict::Noted(f, n) if f.is_empty() && n[0].contains("a.ts"))
+        );
     }
 
     #[test]
