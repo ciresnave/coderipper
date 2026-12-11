@@ -1270,12 +1270,12 @@ version = \"0.1.0\"
         // positive control: the expected rules, named, so a rule that stops reading is noticed too
         const EXPECTED: &[&str] = &[
             "API-004", "API-009", "CON-002", "CON-003", "CON-004", "CON-005", "CON-006", "CON-008",
-            "CON-010", "CON-011", "CON-012", "COR-001", "COR-002", "COR-003", "COR-006", "COR-007",
-            "COR-012", "EFX-002", "EFX-005", "EFX-007", "ERR-002", "ERR-004", "ERR-007", "ERR-009",
-            "ERR-011", "EXT-001", "EXT-002", "EXT-003", "EXT-004", "EXT-007", "GOV-010", "OPS-002",
-            "PRF-003", "PRF-005", "RDB-002", "RDB-003", "RDB-004", "RDB-007", "REL-001", "REL-002",
-            "REL-009", "SEC-004", "SEC-005", "SEC-012", "TST-003", "TST-004", "TST-006", "TST-009",
-            "TYP-001", "TYP-002", "TYP-004", "TYP-005", "TYP-007",
+            "CON-010", "CON-011", "CON-012", "COR-001", "COR-003", "COR-006", "COR-007", "COR-012",
+            "EFX-002", "EFX-005", "EFX-007", "ERR-002", "ERR-004", "ERR-007", "ERR-009", "ERR-011",
+            "EXT-001", "EXT-002", "EXT-003", "EXT-004", "EXT-007", "GOV-010", "OPS-002", "PRF-003",
+            "PRF-005", "RDB-002", "RDB-003", "RDB-004", "RDB-007", "REL-001", "REL-002", "REL-009",
+            "SEC-004", "SEC-005", "SEC-012", "TST-003", "TST-004", "TST-006", "TST-009", "TYP-001",
+            "TYP-002", "TYP-004", "TYP-005", "TYP-007",
         ];
         for id in EXPECTED {
             assert!(
