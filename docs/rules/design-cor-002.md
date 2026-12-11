@@ -1,6 +1,6 @@
 # COR-002 design note: invariant types enforce invariants in code
 
-> The Rust half is built (`src/module/neutral/cor002.rs`); Python and TypeScript are not. Written by the coderipper lane at `origin/main` 809293d, 2026-12-11. COR-002 stays separate from
+> The Rust and Python halves are built (`src/module/neutral/cor002.rs`, `cor002/python.rs`); TypeScript is not. Written by the coderipper lane at `origin/main` 809293d, 2026-12-11. COR-002 stays separate from
 > MOD-010 (ruled 2026-12-10, board 606 A).
 
 ## The line between COR-002 and MOD-010
@@ -62,9 +62,12 @@ test, vendor, fixture, example and bench directories excluded, enforcement read 
 So the expected yield on our code today is about one finding. The rule is cheap and quiet; it is worth building as a small check, not as a
 priority over rules with a larger yield.
 
+Python, with the built check, 2026-12-11: the 47 Git checkouts under `C:\Projects` that track a `.py` file, at their checked-out `HEAD`.
+The word "Invariant" appears in the Python of 3; the check reported 0 findings.
+
 ## Not measured
 
-TypeScript and Python claims; enums; a claim on a module or a field rather than a type.
+TypeScript claims; enums; a claim on a module or a field rather than a type.
 
 ## Before building
 

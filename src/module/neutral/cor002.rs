@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
-//! COR-002: a type documented as upholding an invariant enforces it in code (the Rust, syntactic half; **opt-in**).
+//! COR-002: a type documented as upholding an invariant enforces it in code (the syntactic half, Rust and Python; **opt-in**).
 //!
-//! **What this judges:** every `struct` and `enum` of a tracked production `.rs` file whose own doc comment claims an invariant: a
+//! **What this judges:** every Python class whose docstring claims one (see `python.rs`), and every `struct` and `enum` of a tracked production `.rs` file whose own doc comment claims an invariant: a
 //! heading `# Invariant` or `# Invariants` (any level), or a paragraph that **starts** with `Invariant:` or `Invariants:`, bold or
 //! not. The word elsewhere in prose is not a claim. A claiming type with no enforcement in the same file is one **Medium** finding
 //! at low confidence.
@@ -16,6 +16,10 @@
 //! exists matches the documented invariant. It errs toward silence: an `Err` in an unrelated method passes the type. Design:
 //! `docs/rules/design-cor-002.md`.
 
+mod python;
+
+use super::conflict_marker::SKIPPED;
+use super::efx003::is_dev_path;
 use super::rust_src::{is_test_item, line_of, production_files, MAX_BYTES};
 use super::{RepoView, Verdict};
 use crate::finding::{Confidence, Finding, Location, Severity};
@@ -197,66 +201,94 @@ fn note(ident: &syn::Ident, attrs: &[Attribute], facts: &mut FileFacts) {
     }
 }
 
+/// The tracked `.py` files that are production source, filtered as the Rust ones are.
+fn python_files(view: &RepoView) -> Vec<String> {
+    view.paths()
+        .iter()
+        .filter(|p| p.ends_with(".py") && !is_dev_path(p))
+        .filter(|p| !p.split('/').rev().skip(1).any(|s| SKIPPED.contains(&s)))
+        .cloned()
+        .collect()
+}
+
+/// The Rust types of `text` that claim an invariant and do not enforce one; `None` when it does not parse.
+fn unenforced_rust(text: &str) -> Option<Vec<Claimed>> {
+    let file = syn::parse_file(text).ok()?;
+    let mut facts = FileFacts::default();
+    walk(&file.items, &mut facts);
+    let FileFacts {
+        mut claimed,
+        enforced,
+        const_assertions,
+    } = facts;
+    claimed.retain(|t| {
+        !enforced.contains(&t.name) && !const_assertions.iter().any(|c| names(c.clone(), &t.name))
+    });
+    Some(claimed)
+}
+
+fn finding(view: &RepoView, path: &str, t: &Claimed, control: String) -> Finding {
+    let (name, line, said) = (&t.name, t.line, &t.claim);
+    Finding::new(
+        ID,
+        Severity::Medium,
+        Confidence::Low,
+        view.name(),
+        format!(
+            "{path}:{line}: `{name}` documents an invariant, and this file has no code that enforces it"
+        ),
+        format!(
+            "The doc comment says: {said}\nValidate in the constructor so an invalid value cannot be built, or assert where a later change could break it. A check in another file is not seen: allowlist the type with that place as the reason."
+        ),
+    )
+    .location(Location::new(path, Some(line)))
+    .subject(name.as_str())
+    .positive_control(control)
+}
+
 pub(super) fn judge(view: &RepoView) -> Verdict {
-    let files = production_files(view);
-    if files.is_empty() {
+    let rust = production_files(view);
+    let py = python_files(view);
+    if rust.is_empty() && py.is_empty() {
         return Verdict::NotApplicable(
-            "the repository tracks no Rust source outside tests, tooling and vendored trees".into(),
+            "the repository tracks no Rust or Python source outside tests, tooling and vendored trees"
+                .into(),
         );
     }
-    let total = files.len();
     let mut out: Vec<Finding> = Vec::new();
     let mut unparsed: Vec<&str> = Vec::new();
-    for path in &files {
-        let Some(text) = view.read(path) else {
-            unparsed.push(path);
-            continue;
-        };
-        if text.len() > MAX_BYTES || !text.contains("Invariant") {
-            continue;
-        }
-        let Ok(file) = syn::parse_file(&text) else {
-            unparsed.push(path);
-            continue;
-        };
-        let mut facts = FileFacts::default();
-        walk(&file.items, &mut facts);
-        for t in &facts.claimed {
-            if facts.enforced.contains(&t.name)
-                || facts
-                    .const_assertions
-                    .iter()
-                    .any(|c| names(c.clone(), &t.name))
-            {
+    type Reader = fn(&str) -> Option<Vec<Claimed>>;
+    for (files, language, read) in [
+        (&rust, "Rust", unenforced_rust as Reader),
+        (&py, "Python", python::unenforced as Reader),
+    ] {
+        let total = files.len();
+        for path in files {
+            let Some(text) = view.read(path) else {
+                unparsed.push(path);
+                continue;
+            };
+            if text.len() > MAX_BYTES || !text.contains("Invariant") {
                 continue;
             }
-            let (name, line, said) = (&t.name, t.line, &t.claim);
-            out.push(
-                Finding::new(
-                    ID,
-                    Severity::Medium,
-                    Confidence::Low,
-                    view.name(),
-                    format!(
-                        "{path}:{line}: `{name}` documents an invariant, and this file has no code that enforces it"
-                    ),
-                    format!(
-                        "The doc comment says: {said}\nValidate in the constructor so an invalid value cannot be built, or assert where a later change could break it. A check in another file is not seen: allowlist the type with that place as the reason."
-                    ),
-                )
-                .location(Location::new(path.as_str(), Some(line)))
-                .subject(name.as_str())
-                .positive_control(format!(
-                    "{total} production Rust file(s) tracked; {path} was parsed, found `{name}` and its claim, and found no check in an `impl` of it"
-                )),
-            );
+            let Some(types) = read(&text) else {
+                unparsed.push(path);
+                continue;
+            };
+            for t in &types {
+                let control = format!(
+                    "{total} production {language} file(s) tracked; {path} was parsed, found `{}` and its claim, and found no check for it",
+                    t.name
+                );
+                out.push(finding(view, path, t, control));
+            }
         }
     }
     if unparsed.is_empty() {
         Verdict::Findings(out)
     } else {
         let note = format!(
-            "{} Rust file(s) could not be read or parsed: {}",
+            "{} source file(s) could not be read or parsed: {}",
             unparsed.len(),
             unparsed
                 .iter()
@@ -345,5 +377,80 @@ mod tests {
     fn an_enum_is_judged_and_a_test_type_is_not() {
         assert_eq!(run("/// Invariant: x.\npub enum E { A }\n").len(), 1);
         assert!(run("#[cfg(test)]\nmod t { /// Invariant: x.\n struct S; }\n").is_empty());
+    }
+
+    fn run_py(src: &str) -> Vec<Finding> {
+        match judge(&RepoView::from_files(&[("pkg/range.py", src)])) {
+            Verdict::Findings(f) | Verdict::Noted(f, _) => f,
+            Verdict::NotApplicable(why) => panic!("not applicable: {why}"),
+        }
+    }
+
+    #[test]
+    fn a_python_claim_with_no_check_is_one_finding_at_the_class() {
+        for doc in [
+            "\"\"\"Invariants: low <= high.\"\"\"",
+            "\"\"\"A range.\n\n    Invariants:\n        low <= high\n    \"\"\"",
+            "r'''\n    Invariant: low <= high.\n    '''",
+        ] {
+            let src = format!(
+                "import os\n\nclass Range:\n    {doc}\n\n    def low(self):\n        return 1\n"
+            );
+            let f = run_py(&src);
+            assert_eq!(f.len(), 1, "{doc}: {f:?}");
+            assert_eq!(f[0].subject.as_deref(), Some("Range"));
+            assert_eq!(f[0].location.as_ref().and_then(|l| l.line), Some(3));
+        }
+    }
+
+    #[test]
+    fn the_word_in_python_prose_or_outside_the_docstring_is_not_a_claim() {
+        for body in [
+            "\"\"\"A scale-invariant transform.\"\"\"",
+            "\"\"\"The count is not an\n    Invariant: this line continues a sentence.\"\"\"",
+            "x = 1\n    \"\"\"Invariant: not the docstring.\"\"\"",
+            "# Invariant: a comment\n    pass",
+        ] {
+            let src = format!("class S:\n    {body}\n");
+            assert!(run_py(&src).is_empty(), "{body}");
+        }
+    }
+
+    #[test]
+    fn each_kind_of_python_enforcement_passes_the_class() {
+        for code in [
+            "def __init__(self, a):\n        assert a > 0",
+            "def __post_init__(self):\n        if not self.a:\n            raise ValueError('a')",
+            "@validator('a')\n    def check(cls, v):\n        return v",
+            "@pydantic.field_validator('a')\n    def check(cls, v):\n        return v",
+            "@model_validator(mode='after')\n    def check(self):\n        return self",
+            "a = attr.ib()\n\n    @a.validator\n    def check(self, attribute, value):\n        pass",
+            "a = attr.ib(validator=positive)",
+        ] {
+            let src = format!("class R:\n    \"\"\"Invariant: never zero.\"\"\"\n\n    {code}\n");
+            assert!(run_py(&src).is_empty(), "{code}");
+        }
+    }
+
+    #[test]
+    fn a_python_check_on_a_nested_or_other_class_does_not_pass_it() {
+        for code in [
+            "    class Inner:\n        def f(self):\n            raise ValueError\n",
+            "    pass\n\nclass Other:\n    def f(self):\n        assert True\n",
+        ] {
+            let src = format!("class R:\n    \"\"\"Invariant: never zero.\"\"\"\n\n{code}");
+            assert_eq!(run_py(&src).len(), 1, "{code}");
+        }
+    }
+
+    #[test]
+    fn python_test_files_are_skipped_and_a_broken_file_is_named() {
+        let claim = "class S:\n    \"\"\"Invariant: x.\"\"\"\n";
+        let view = RepoView::from_files(&[("tests/a.py", claim), ("src/lib.rs", "")]);
+        assert!(matches!(judge(&view), Verdict::Findings(f) if f.is_empty()));
+        let broken = RepoView::from_files(&[("a.py", "class Invariant(:\n")]);
+        assert!(
+            matches!(judge(&broken), Verdict::Noted(f, n) if f.is_empty() && n[0].contains("a.py"))
+        );
     }
 }
