@@ -78,7 +78,7 @@ Not on the list but in Pip's "first" list: **agent changes need human review: AG
 | WSP-007 / TST-010 | AGREE | Same statement (two-sided contract tests across repositories). SCHEDULED alias TST-010 -> WSP-007. |
 | ARC-008 / MOD-008 / EXT-007 | DISAGREE | Pointless layers (ARC-008) / pass-through wrapper (MOD-008) / unused abstractions (EXT-007): three readings; ARC-008 reports MOD-008's shape plus others. All three are contested on purpose. |
 
-**RULING needed (one policy, not nine):** CireSnave accepted TYP-003 -> MOD-010 as an alias; do the six "AGREE" pairs (DOC-006/RDB-010, DOC-002/API-010, EVO-003/MOD-006, SEC-008/ERR-009, WSP-007/TST-010, TST-013/AIH-005) merge the same way, or does the knowledge base keep both ids? Pip's "~200 rules" is not supported: 6 AGREE + 5 PARTLY pairs is 11 records.
+**RULED (merge the six as aliases):** CireSnave 2026-11-07, and again 2026-12-10 (board 606, "606: A"). Done in #271: DOC-006/RDB-010, DOC-002/API-010, EVO-003/MOD-006, SEC-008/ERR-009, WSP-007/TST-010 and TST-013/AIH-005 are one record each and both ids resolve. The partly overlapping pairs, COR-002 among them, stay separate. Do not ask again.
 
 **Double-reporting by design: AGREE it is a real design choice.** REL-003 pairs with CON-004 (`src/module/neutral/concurrency.rs`), SEC-006 with SUP-002 (OSV), OPS-006 with SEC-002 (gitleaks narrowed to config files): one site yields two findings under two ids. SCHEDULED: report one finding with both ids (as `aliases`), or fold REL-003 into CON-004 as TYP-003 was. RULING with the policy above.
 
