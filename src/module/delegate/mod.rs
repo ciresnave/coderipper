@@ -21,6 +21,7 @@ mod buf;
 mod checkov;
 mod gitleaks;
 mod gitleaks_waivers;
+mod jscpd;
 mod lychee;
 mod osv;
 mod semver;
@@ -255,6 +256,11 @@ const RULES: &[Rule] = &[
         id: squawk::RULE,
         tool: squawk::TOOL,
         run: squawk::run,
+    },
+    Rule {
+        id: jscpd::RULE,
+        tool: jscpd::TOOL,
+        run: jscpd::run,
     },
 ];
 

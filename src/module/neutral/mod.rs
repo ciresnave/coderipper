@@ -18,6 +18,7 @@ mod con010;
 mod con012;
 mod concurrency;
 mod conflict_marker;
+mod cor002;
 mod cor003;
 mod cor006;
 mod cor007;
@@ -99,6 +100,7 @@ mod typ007;
 mod variants;
 mod version_changelog;
 mod wsp001;
+mod wsp003;
 
 use super::{
     Capabilities, ErrorKind, Event, Hello, Module, ModuleOutput, ModuleSummary, Request, RuleClaim,
@@ -157,6 +159,10 @@ const RULES: &[Rule] = &[
     Rule {
         id: "WSP-001",
         judge: wsp001::judge,
+    },
+    Rule {
+        id: "WSP-003",
+        judge: wsp003::judge,
     },
     Rule {
         id: "GOV-010",
@@ -467,6 +473,10 @@ const RULES: &[Rule] = &[
         judge: ext001::judge,
     },
     Rule {
+        id: "COR-002",
+        judge: cor002::judge,
+    },
+    Rule {
         id: "COR-003",
         judge: cor003::judge,
     },
@@ -524,7 +534,7 @@ pub fn opt_in_rule_ids() -> &'static [&'static str] {
         "EFX-007", "CON-010", "REL-009", "TYP-002", "EXT-004", "COR-006", "API-008", "CON-012",
         "RDB-003", "SUP-021", "COR-012", "DOC-003", "PRF-006", "MOD-007", "EFX-005", "RDB-002",
         "OPS-002", "TYP-004", "ERR-007", "OPS-007", "ERR-002", "REL-002", "ERR-003", "ERR-005",
-        "SEC-001",
+        "SEC-001", "COR-002",
     ]
 }
 
@@ -642,6 +652,15 @@ fn git_out(root: &Path, args: &[&str]) -> Result<String, String> {
 }
 
 impl RepoView {
+    /// The directory the files come from; `None` for files held in memory (unit tests).
+    pub(crate) fn root(&self) -> Option<&Path> {
+        match &self.source {
+            Source::Git(root) => Some(root),
+            #[cfg(test)]
+            Source::Memory(_) => None,
+        }
+    }
+
     /// The repository at `root`, as committed at `HEAD`.
     pub(crate) fn from_git(root: &Path) -> anyhow::Result<Self> {
         let output = crate::conformance::git_command(root)
@@ -937,10 +956,12 @@ const READS_ONLY: &[(&str, &[&str])] = &[
     ("ERR-002", &["rust"]),
     ("REL-002", &["rust"]),
     ("EXT-001", &["rust"]),
+    ("COR-002", &["rust"]),
     ("COR-003", &["rust"]),
     ("COR-007", &["rust"]),
     ("COR-012", &["rust"]),
     ("TST-004", &["rust"]),
+    ("WSP-003", &["rust"]),
 ];
 
 const PROVEN: &[&str] = &[
@@ -952,6 +973,7 @@ const PROVEN: &[&str] = &[
     "MOD-007",
     "DOC-009",
     "WSP-001",
+    "WSP-003",
     "GOV-010",
     "test-artifact-path",
     "architecture-ratchet",
@@ -1016,6 +1038,7 @@ const PROVEN: &[&str] = &[
     "ERR-002",
     "REL-002",
     "EXT-001",
+    "COR-002",
     "COR-003",
     "COR-007",
     "COR-012",

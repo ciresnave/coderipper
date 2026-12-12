@@ -37,7 +37,7 @@ const SYSTEM_FILE_NAME: &str = "coderipper.toml";
 /// What a repository's own file may set. Everything else is skipped with a warning. Adding a key here is a deliberate act and a
 /// CHANGELOG line: a key wrongly added cannot be taken back.
 pub(crate) const REPOSITORY_MAY_SET: &str =
-    "[[allow]], [[tracks]], [[interface]], [[skip_member]], [[cli_waiver]], [buf], [reachability], [architecture], [sup016] and profile";
+    "[[allow]], [[tracks]], [[internal_library]], [[sibling_repository]], [[interface]], [[skip_member]], [[cli_waiver]], [buf], [reachability], [architecture], [sup016] and profile";
 
 /// How findings are written to stdout (`--message-format`, and the key of the same name).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
@@ -100,6 +100,12 @@ pub(crate) struct ConfigFile {
     pub allow: Vec<AllowEntry>,
     #[serde(default)]
     pub tracks: Vec<TrackEntry>,
+    /// `[[internal_library]]`: the dependencies `WSP-003` holds to a version-skew policy (see [`InternalLibrary`]).
+    #[serde(default)]
+    pub internal_library: Vec<InternalLibrary>,
+    /// `[[sibling_repository]]`: the checkouts `WSP-006` looks for copied code in (see [`SiblingRepository`]).
+    #[serde(default)]
+    pub sibling_repository: Vec<SiblingRepository>,
     /// `[[interface]]`: packages that version by their own interface (see [`InterfaceEntry`]).
     #[serde(default)]
     pub interface: Vec<InterfaceEntry>,
@@ -304,6 +310,50 @@ pub(crate) fn arc005_min_margin(text: &str) -> anyhow::Result<Option<f64>> {
         "{FILE_NAME}: [arc005] min_margin = {m} is outside (0, 1]"
     );
     Ok(Some(m))
+}
+
+/// One `[[internal_library]]` entry of `WSP-003`: a dependency the repository calls its own. It carries `checkout` with
+/// `max_behind`, or `retired`, or all three. Read from the repository's own file only.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct InternalLibrary {
+    /// The dependency's package name, as `Cargo.lock` writes it.
+    pub package: String,
+    /// A local checkout of the library's repository, relative to this repository's root; its `v<version>` tags are the releases.
+    #[serde(default)]
+    pub checkout: Option<String>,
+    /// How many releases the version in use may trail the newest.
+    #[serde(default)]
+    pub max_behind: Option<usize>,
+    /// `YYYY-MM-DD`: depending on the library from this date on is a finding.
+    #[serde(default)]
+    pub retired: Option<String>,
+    /// Why the entry is here.
+    pub reason: String,
+}
+
+/// The `[[internal_library]]` entries of a `.coderipper.toml` text, or an error message when the file does not parse.
+pub(crate) fn internal_libraries(text: &str) -> Result<Vec<InternalLibrary>, String> {
+    ConfigFile::parse(text, Path::new(FILE_NAME))
+        .map(|f| f.internal_library)
+        .map_err(|e| e.to_string())
+}
+
+/// One `[[sibling_repository]]` entry of `WSP-006`. Read from the repository's own file only.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct SiblingRepository {
+    /// A local checkout of another repository, relative to this repository's root.
+    pub checkout: String,
+    /// Why the entry is here.
+    pub reason: String,
+}
+
+/// The `[[sibling_repository]]` entries of a `.coderipper.toml` text, or an error message when the file does not parse.
+pub(crate) fn sibling_repositories(text: &str) -> Result<Vec<SiblingRepository>, String> {
+    ConfigFile::parse(text, Path::new(FILE_NAME))
+        .map(|f| f.sibling_repository)
+        .map_err(|e| e.to_string())
 }
 
 /// `[sup016]`: the opt-in per-file licence gate of `SUP-016`, the same contract as the portfolio's `spdx_gate.py`: every tracked source file

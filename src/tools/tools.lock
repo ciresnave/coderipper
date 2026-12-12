@@ -420,3 +420,63 @@ platform = "aarch64-macos"
 source   = "https://github.com/sbdchd/squawk/releases/download/v2.70.0/squawk-darwin-arm64"
 sha256   = "6d96c07032109202a43802e212b2c592d48a11b208d661b2c8814a7eca4a984a"
 licence  = "Apache-2.0"
+
+# jscpd 5.4.3 (MIT): WSP-006. Archive hashes are the ones in the publisher's checksums.txt (read 2026-12-10 from
+# https://github.com/kucherenko/jscpd/releases/download/v5.4.3/checksums.txt) and were re-checked against the downloaded archives;
+# file_sha256 is the extracted executable's, computed from those verified archives. The release also has linux musl and windows arm64
+# builds, which are not pinned (CodeRipper does not run there yet).
+
+[[tool]]
+name        = "jscpd"
+version     = "5.4.3"
+platform    = "x86_64-windows"
+source      = "https://github.com/kucherenko/jscpd/releases/download/v5.4.3/jscpd-windows-x64-msvc.tar.gz"
+sha256      = "1e9416d179c54cbaf1f8854c764b2bc774a1a15850043160b7e58e63948ffb9d"
+licence     = "MIT"
+archive     = "tar.gz"
+member      = "jscpd.exe"
+file_sha256 = "55b3047f1a7c806cd8c2659d1b2d853f89c8d6c7834ee23759b694581a3852c3"
+
+[[tool]]
+name        = "jscpd"
+version     = "5.4.3"
+platform    = "x86_64-linux"
+source      = "https://github.com/kucherenko/jscpd/releases/download/v5.4.3/jscpd-linux-x64-gnu.tar.gz"
+sha256      = "a19d719331b21a047a7537f982566dabcf6d6e5f51581c3b80d9c420979cc92c"
+licence     = "MIT"
+archive     = "tar.gz"
+member      = "jscpd"
+file_sha256 = "8fb77187f871c40563389f69dc3c957c35756db69dcd5640ebe445b88d0f53be"
+
+[[tool]]
+name        = "jscpd"
+version     = "5.4.3"
+platform    = "aarch64-linux"
+source      = "https://github.com/kucherenko/jscpd/releases/download/v5.4.3/jscpd-linux-arm64-gnu.tar.gz"
+sha256      = "221a62a254ab4cc42f26e076943ca79ecd311ae41646a76a08e4b790ed8c5fbe"
+licence     = "MIT"
+archive     = "tar.gz"
+member      = "jscpd"
+file_sha256 = "e400b3d6458c659c8b14703e5dc906ea286d961674e4c9e42ebd0178484abb17"
+
+[[tool]]
+name        = "jscpd"
+version     = "5.4.3"
+platform    = "aarch64-macos"
+source      = "https://github.com/kucherenko/jscpd/releases/download/v5.4.3/jscpd-darwin-arm64.tar.gz"
+sha256      = "e119c4c5388118ad348a799c478589f7ad0fa707c0b7c819d6febc94f6f98522"
+licence     = "MIT"
+archive     = "tar.gz"
+member      = "jscpd"
+file_sha256 = "eb34840b4e991b0956e909a1614096bbb98960d23de59253612c5728267fcf09"
+
+[[tool]]
+name        = "jscpd"
+version     = "5.4.3"
+platform    = "x86_64-macos"
+source      = "https://github.com/kucherenko/jscpd/releases/download/v5.4.3/jscpd-darwin-x64.tar.gz"
+sha256      = "7e5b81a0b30f1d261bf9cd8d8e72be43f0ce55a54a9374f1111123bb29362362"
+licence     = "MIT"
+archive     = "tar.gz"
+member      = "jscpd"
+file_sha256 = "49f745f39e81b0e2f08f6d263cd865e8dd90679ada2519bdf17f0c0340381f95"

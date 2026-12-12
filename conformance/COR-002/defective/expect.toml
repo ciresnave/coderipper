@@ -1,0 +1,6 @@
+# The seeded defect: the rule must report exactly this place.
+
+[[expect]]
+rule = "COR-002"
+file = "src/main.rs"
+line = 6

@@ -6,6 +6,17 @@ to crates.io on 2026-10-12** (the PM read `yanked=false` back); crates.io also l
 yanked (read from the registry API on 2026-10-14), though their entries below still say "proposed"; 0.3.0 - 0.6.2 were not published, and none of these is
 recorded here as tagged on GitHub: the earlier ones are the versions of `main` at each merge.
 
+## 0.48.26 - 2026-12-11 (proposed, Additive: a new opt-in rule)
+
+**COR-002 is built for Rust (opt-in).** It reports a `struct` or `enum` whose own doc comment claims an invariant (a `# Invariants`
+heading or a paragraph that starts `Invariant:`) while its file holds no code that enforces it. It runs only when named
+(`coderipper check COR-002`). It is a different question from MOD-010, which asks whether a caller can go around a check that exists.
+Expected yield on our own code is about one finding (`docs/rules/design-cor-002.md`). TypeScript and Python are not built.
+
+**WSP-003 is built for Rust: internal library version skew.** Declare a dependency with `[[internal_library]]` in `.coderipper.toml`: with `checkout` and `max_behind`, a `Cargo.lock` version trailing that checkout's `v<version>` tags by more releases is reported (Medium); with `retired = "YYYY-MM-DD"`, depending on it from that date is reported (High). With no entry the rule is not applicable.
+
+**WSP-006 is built: code copied across repositories.** Declare another repository's local checkout with `[[sibling_repository]]` (`checkout`, `reason`) in `.coderipper.toml`, and blocks of at least 30 lines that the two share are reported, one finding per pair of files (Low), for Rust, TypeScript and Python. It runs jscpd 5.4.3, pinned like the other delegated tools. With no entry nothing is compared.
+
 ## 0.48.25 - 2026-12-10 (proposed, Feature: a new opt-in rule)
 
 **ERR-003 is built in part: Rust, command-line and stdin input, opt-in.** `coderipper check ERR-003` reports an `unwrap`, `expect` or index, within one function, of a value read from `env::args` or `stdin`. It is in no profile, so nothing changes for a default run. Input that crosses a function boundary, network and file input, and other languages are not judged.
