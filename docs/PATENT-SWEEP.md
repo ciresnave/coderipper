@@ -1988,3 +1988,27 @@ Five rules are added, read from `src/module/neutral/licence_manifest.rs`: `SUP-0
 ## Addendum: the 0.48 line (2026-11-24, 0.48.0)
 
 Version line covered by this addendum: **0.48** (0.48.0). The TypeScript module (tree-sitter parser) re-implements, for TypeScript, rules whose ideas were already swept for Rust and the neutral rules (`ERR-001`, `TYP-006`, `TYP-007` and others); it adds no new detection mechanism. **No new patent search was run for this line: this is a statement of scope, not a clearance.** A person should sweep the TypeScript-specific parts (parsing through tree-sitter, JS/TS idioms) before relying on this line. Owner: coderipper lane.
+
+## Addendum: the 0.48 line (2026-12-11, 0.48.26)
+
+Version line covered by this addendum: **0.48** (0.48.26). One rule is added, read from `src/module/neutral/cor002.rs`: `COR-002` (a type documented as upholding an invariant has no code that enforces it). Swept 2026-12-10 by the coderipper lane (Claude Sonnet 5.5), same method and limits as above.
+
+**Idea 122 (`COR-002`).** Parse a source file; take each type whose documentation comment has an "Invariant" heading or opening label; look in the same file for any of a fixed list of checking constructs in that type's implementation blocks (assertion macros, an error return, a fallible-conversion trait, a compile-time assertion naming it); report a type with the claim and none of them. A text match on the comment and a token match on the code are the whole mechanism; nothing is executed, proven, inferred or modified.
+
+| # | Idea | Query (2026-12-10) |
+|---|---|---|
+| Q237 | 122 | patent static analysis detect class whose documentation comment states an invariant but source code contains no check enforcing it |
+| Q238 | 122 | patent detecting inconsistency between code comments and source code invariant precondition not enforced static analysis |
+
+**Positive controls:** Q237 returned US7590978B2 (inferring object invariants) and US10068093B2 (machine-checkable code annotations); Q238 returned CN106339313A (inconsistency between Java exceptions and their documentation). Both reach the neighbourhood. **A patent that reports a documented invariant for having no enforcing code was not found; that absence is a statement about these two queries only.**
+
+**Read (claims, with `tools/patent-claims.py`; status as Google Patents shows it):**
+- **US10068093B2** (SAP, Active), claim 1 (12 and 13 mirror it): needs an indication that code is insecure, an annotation holding a logical statement that marks it a false positive, and automated theorem provers that decide whether the code implies the statement. `COR-002` receives no insecurity indication, reads no logical statement and proves nothing.
+- **US20020133806A1** (Expired), claim 1: runs a program checking tool, maps its warnings into annotation changes, edits the program and repeats until no such warning is left. `COR-002` changes no program.
+- **CN106339313A** (Expired, fee), claim 1: extracts each method's thrown exceptions and trigger conditions, builds a call relation and compares them recursively with the method's Javadoc. `COR-002` builds no call relation and compares no conditions; it judges a type, not a method.
+
+**Not read:** US7590978B2 and every other result, by title and snippet only.
+
+**Result: no hit reads on `COR-002`.** **Watch:** none.
+
+**Limits:** two queries, one search engine, no USPTO, Espacenet or WIPO full-text search, no citation chasing. A due-diligence read, not legal advice.
