@@ -272,7 +272,7 @@ mod tests {
     #[test]
     fn a_releasable_project_that_tracks_no_record_is_not_judged() {
         let v = run(&[("Cargo.toml", CARGO)]);
-        assert!(matches!(v, Verdict::NotApplicable(_)), "{v:?}");
+        assert!(matches!(v, Verdict::NotApplicable(_)));
     }
 
     #[test]
