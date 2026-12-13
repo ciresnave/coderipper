@@ -36,6 +36,11 @@ table to keep. No `deny.toml`: `not run`, never clean (a default policy of ours 
 building: check whether `cargo-deny` needs to run inside the project (the delegated runner never does) and take the answer to the delegate
 design if so. TypeScript and Python stay uncovered and the claim says Rust only.
 
+**Checked 2026-12-13 (cargo-deny 0.20.2):** it need not run in the project. From an empty directory, `cargo deny --format json --manifest-path
+<project>/Cargo.toml --config <deny.toml> --frozen check licenses` reports one JSON diagnostic per rejected crate and a summary line (on
+stderr), exit 4, and leaves the project unchanged. `--frozen` needs the registry sources already present; without them the result is a gap,
+never clean. Next: a sweep, then the `tools.lock` row.
+
 ## RDB-001: the code matches the formatter
 
 `rustfmt --check --edition <from Cargo.toml>` over the tracked `.rs` files copied into a scratch directory together with the tracked
