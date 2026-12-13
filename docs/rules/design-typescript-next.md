@@ -1,6 +1,6 @@
 # Design note: the next TypeScript rules, and the PRF-004 marker
 
-> Proposal; PRF-004 and ERR-005 are built (Rust and TypeScript), the rest is not. Written by the coderipper lane at `origin/main` 1cd58cab, 2026-12-13 (ROADMAP items 8, 11 and 12).
+> Proposal; PRF-004, ERR-005 and ERR-007 are built (Rust and TypeScript), the rest is not. Written by the coderipper lane at `origin/main` 1cd58cab, 2026-12-13 (ROADMAP items 8, 11 and 12).
 
 ## Where TypeScript stands
 
@@ -63,6 +63,11 @@ The Rust half's shape, with `try`/`finally` as the accepted release. **Site:** i
 statement containing `await` or `throw` or `return` that can skip it, then a manual release (`x.close()`, `end()`, `release()`, `unlock()`,
 `destroy()`, `disconnect()`, `dispose()`, or `clearInterval(x)` / `clearTimeout(x)`), where the release is not in a `finally` block.
 `using` / `await using` declarations are never sites. Medium severity, Low confidence, opt-in.
+
+**Measured at build, 2026-12-13** (the same three repositories at their checkouts' `HEAD`): **no TypeScript site**. Their release calls
+outside tests sit in a `finally`, in a callback, or release what the block did not bind. So nothing is known about precision, and it
+stays opt-in. Also not counted as skipping, added at build: an `await` of a `.catch(..)` call, and an `await` or `throw` in a `try` whose
+`catch` takes it.
 
 ## EFX-005: a method that both changes state and answers a query
 
