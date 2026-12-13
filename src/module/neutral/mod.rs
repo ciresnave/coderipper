@@ -86,6 +86,7 @@ mod sup009;
 mod sup010;
 mod sup011;
 mod sup018;
+mod sup019;
 mod sup021;
 mod support_statement;
 mod surface;
@@ -362,6 +363,10 @@ const RULES: &[Rule] = &[
         judge: sup018::judge,
     },
     Rule {
+        id: "SUP-019",
+        judge: sup019::judge,
+    },
+    Rule {
         id: "PRF-009",
         judge: perf::prf009,
     },
@@ -559,7 +564,7 @@ pub fn opt_in_rule_ids() -> &'static [&'static str] {
         "EFX-007", "CON-010", "REL-009", "TYP-002", "EXT-004", "COR-006", "API-008", "CON-012",
         "RDB-003", "SUP-021", "COR-012", "DOC-003", "PRF-006", "MOD-007", "EFX-005", "RDB-002",
         "OPS-002", "TYP-004", "ERR-007", "OPS-007", "ERR-002", "REL-002", "ERR-003", "ERR-005",
-        "SEC-001", "COR-002",
+        "SEC-001", "COR-002", "SUP-019",
     ]
 }
 
@@ -1055,6 +1060,7 @@ const PROVEN: &[&str] = &[
     "PRF-019",
     "PRF-020",
     "SUP-018",
+    "SUP-019",
     "RDB-004",
     "RDB-007",
     "TST-003",

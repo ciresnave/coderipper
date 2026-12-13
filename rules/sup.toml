@@ -599,3 +599,28 @@ lifecycle = "experimental"
 [rule.applicability]
 languages = ["any"]
 scopes = ["first_party"]
+
+[[rule]]
+id = "SUP-019"
+title = "A provenance record's licence is the one its source publishes"
+domain = "SUP"
+statement = "The licence a provenance record claims for a source repository is the licence that source publishes."
+rationale = "A record that names the wrong licence lets a copy that may not be distributed be distributed."
+evidence_tiers = ["V5"]
+evidence_strength = "C"
+contested = false
+scope = "project"
+network = "network"
+unit = "package"
+executes_project_code = false
+default_severity = "high"
+confidence_class = "high"
+kb_refs = []
+remediation = "Correct the record to the licence the source publishes, and check that the copy may be distributed under it."
+related = ["SUP-018"]
+checked_today = "Any language, opt-in, network: records (names starting PROVENANCE, NOTICE, ATTRIBUTION, SOURCES or CREDITS, or ending .provenance, .PROVENANCE.md or .PIN) that name a Hugging Face Hub or GitHub repository and a licence, from a *.provenance TOML file, a table with source and licence columns, or prose with exactly one source URL and one licence id. The source's public API is asked once per source and revision; a High finding when the published licence id is none of those claimed. Unreachable, missing or unlicensed sources are gaps. Not judged: other hosts, whether the published metadata is right, derivative works, whether the use is within the licence."
+lifecycle = "experimental"
+
+[rule.applicability]
+languages = ["any"]
+scopes = ["first_party"]

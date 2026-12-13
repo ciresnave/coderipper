@@ -1,0 +1,6 @@
+# The seeded defect: the record claims Apache-2.0 for a source that publishes GPL-3.0 (line 5).
+
+[[expect]]
+rule = "SUP-019"
+file = "PROVENANCE.md"
+line = 5

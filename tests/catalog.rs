@@ -102,6 +102,14 @@ fn the_catalog_has_every_triaged_rule_and_the_five_checks_and_nothing_else() {
     triaged.push("OPS-012");
     // the agent-behaviour rule from Pip's review (2026-11-07, ruling 4): the CI-status reading of "run the tests before claiming done"
     triaged.push("AIH-010");
+    // the two provenance rules of docs/superpowers/plans/2026-10-24-provenance-rules.md, not knowledge-base ids
+    triaged.push("SUP-018");
+    triaged.push("SUP-019");
+    // the performance rules of docs/superpowers/plans/2026-10-24-performance-rules-precision.md, numbered after the triage
+    triaged.push("PRF-009");
+    triaged.push("PRF-015");
+    triaged.push("PRF-019");
+    triaged.push("PRF-020");
     // the security-support-statement rule (a neutral-module rule that is not a knowledge-base id)
     triaged.push("WSP-014");
     // the test-artifact-path rule (a test finds a built artifact through Cargo's variables; id allocated by the PM 2026-11-12, not a knowledge-base id)
