@@ -91,9 +91,14 @@ Not seen: allocation inside a called function. Low, Low, on by default only beca
 PRF-004 (fires only where asked, no sample needed beyond fixtures), then ERR-005, ERR-007, EFX-005, ERR-002. One conformance pair
 (`conformance/<ID>/{clean,defective}`) per language half, and the language is added to the rule's claim, not to a new id.
 
+## Sweep before building
+
+`docs/rules/REMAINING.md` lists PRF-004 as `unswept`. It needs a sweep before it is built, recorded in the private records and not in this
+repository. The same holds for every rule in the Rust note below that the table marks `unswept`.
+
 ## Not designed here
 
-RDB-005 (jscpd clone groups; the delegation already exists for WSP-006), RDB-001 and SUP-003 (delegations that need a pinned tool), EFX-006
-and WSP-002 (need resolution or a declared architecture).
+RDB-001, SUP-003 and WSP-008 are in `design-item11-next.md`. RDB-005 (jscpd clone groups; the delegation already exists for WSP-006),
+EFX-006 and WSP-002 (need resolution or a declared architecture) are not designed.
 
 — lane: coderipper
