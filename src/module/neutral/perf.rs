@@ -4,7 +4,7 @@
 //! `syn`; none reads inside a macro body.
 //!
 //! - **PRF-009, a regex compiled in a loop:** `Regex::new` or `RegexSet::new` in the body of a `for`, `while` or `loop`, or in a
-//!   closure written there. Not reported: a call whose argument names a variable of an enclosing `for` pattern (the pattern varies),
+//!   closure written there. Not reported: a call whose argument names a variable of an enclosing `for` or `while let` pattern (it can vary),
 //!   and the closure given to `get_or_init`, `get_or_insert_with`, `or_insert_with` or `LazyLock::new` (it runs once).
 //! - **PRF-015, collect then iterate:** `.collect::<Vec<_>>()` directly followed by `.iter()` or `.into_iter()`. Not reported: a
 //!   collect into another type (a set deduplicates), no turbofish, or a following `.rev()` (the collect may be what allows it).
@@ -147,6 +147,18 @@ impl<'ast> Visit<'ast> for Idents {
     }
 }
 
+/// The names bound by the `let` patterns of a `while` condition.
+struct LetNames(Vec<String>);
+
+impl<'ast> Visit<'ast> for LetNames {
+    fn visit_expr_let(&mut self, e: &'ast syn::ExprLet) {
+        let mut names = Idents(Vec::new());
+        names.visit_pat(&e.pat);
+        self.0.extend(names.0);
+        self.visit_expr(&e.expr);
+    }
+}
+
 /// The last two segments of a called path, as `Type::function`.
 fn called(func: &syn::Expr) -> Option<String> {
     let syn::Expr::Path(p) = func else {
@@ -174,9 +186,14 @@ impl<'ast> Visit<'ast> for RegexInLoop {
     }
 
     fn visit_expr_while(&mut self, e: &'ast syn::ExprWhile) {
+        let held = self.vars.len();
+        let mut names = LetNames(Vec::new());
+        names.visit_expr(&e.cond);
+        self.vars.extend(names.0);
         self.depth += 1;
         syn::visit::visit_expr_while(self, e);
         self.depth -= 1;
+        self.vars.truncate(held);
     }
 
     fn visit_expr_loop(&mut self, e: &'ast syn::ExprLoop) {
@@ -470,6 +487,9 @@ mod tests {
         assert_eq!(lines(regex_hits, bad), [3, 4, 6]);
         let good = "fn f(xs: &[&str]) {\n let re = Regex::new(\"a+\");\n for x in xs {\n  Regex::new(x);\n  Regex::new(&format!(\"^{}\", x));\n  C.get_or_init(|| Regex::new(\"a\"));\n  static R: LazyLock<Regex> = LazyLock::new(|| Regex::new(\"a\"));\n }\n}\n";
         assert!(lines(regex_hits, good).is_empty());
+        let while_let =
+            "fn f(mut it: I) {\n while let Some(p) = it.next() {\n  Regex::new(p);\n }\n}\n";
+        assert!(lines(regex_hits, while_let).is_empty());
         let f = found(prf009, bad);
         assert_eq!(f.len(), 1, "{f:?}");
         assert!(f[0].summary.contains("3 regex"), "{}", f[0].summary);

@@ -105,12 +105,18 @@ fn repo_of(owner: &str, name: &str) -> Option<String> {
     (safe(owner) && safe(name)).then(|| format!("{owner}/{name}"))
 }
 
+/// What follows `https://` or `http://`, in any case.
+fn after_scheme(text: &str) -> Option<&str> {
+    let (scheme, rest) = text.split_once("://")?;
+    (scheme.eq_ignore_ascii_case("https") || scheme.eq_ignore_ascii_case("http")).then_some(rest)
+}
+
 /// The source a URL or a bare `owner/name` names.
 fn source_of(text: &str) -> Option<Source> {
     let text = text
         .trim()
         .trim_matches(|c| matches!(c, '`' | '<' | '>' | '"' | '\''));
-    let (url, rest) = match text.strip_prefix("https://") {
+    let (url, rest) = match after_scheme(text) {
         Some(rest) => (true, rest),
         None => (false, text),
     };
@@ -130,7 +136,8 @@ fn source_of(text: &str) -> Option<Source> {
         });
     }
     let (host, path) = parts.split_first()?;
-    let (host, path) = match *host {
+    let host = host.to_ascii_lowercase();
+    let (host, path) = match host.strip_prefix("www.").unwrap_or(&host) {
         "huggingface.co" => match path.split_first() {
             Some((&"datasets", path)) => (Host::Hub { dataset: true }, path),
             _ => (Host::Hub { dataset: false }, path),
@@ -281,7 +288,7 @@ fn prose_claim(path: &str, text: &str) -> Option<Claim> {
             c.is_whitespace() || matches!(c, '(' | ')' | '[' | ']' | '<' | '>' | '"' | '`' | ',')
         }) {
             let token = token.trim_end_matches(['.', ':', ';']);
-            if token.starts_with("https://") {
+            if after_scheme(token).is_some() {
                 if let Some(source) = source_of(token) {
                     let line = u32::try_from(i + 1).unwrap_or(u32::MAX);
                     let entry = sources
@@ -499,14 +506,18 @@ fn judge_with(view: &RepoView, fetch: &Fetch) -> Verdict {
                 "Correct the record to the licence the source publishes, and check that the copy may be distributed under it.",
             )
             .location(Location::new(claim.path.as_str(), Some(claim.line)))
-            .subject(claim.source.repo.as_str())
-            .positive_control(format!(
-                "{} claim(s) read; {} source(s) asked",
-                claims.len(),
-                answers.len()
-            )),
+            .subject(claim.source.repo.as_str()),
         );
     }
+    let control = format!(
+        "{} claim(s) read; {} source(s) asked",
+        claims.len(),
+        answers.len()
+    );
+    let findings: Vec<Finding> = findings
+        .into_iter()
+        .map(|f| f.positive_control(control.clone()))
+        .collect();
     match (findings.is_empty(), gaps.is_empty()) {
         (_, true) => Verdict::Findings(findings),
         (true, false) => Verdict::NotApplicable(gaps.join("; ")),
@@ -603,6 +614,33 @@ mod tests {
         ] {
             assert!(claims_of("NOTICE", record).is_empty(), "{record}");
         }
+    }
+
+    #[test]
+    fn every_finding_counts_every_source_asked() {
+        let table = "| source | licence |\n|---|---|\n| https://forge.invalid/gpl-3.0/a | Apache-2.0 |\n| https://forge.invalid/mit/b | Apache-2.0 |\n";
+        let (f, _) = run(&[("PROVENANCE.md", table)], &[]);
+        assert_eq!(f.len(), 2, "{f:?}");
+        for finding in &f {
+            let control = finding.positive_control.as_deref().unwrap_or_default();
+            assert!(control.contains("2 source(s) asked"), "{control}");
+        }
+    }
+
+    #[test]
+    fn a_host_is_read_in_any_case_with_www_or_http() {
+        for text in [
+            "https://www.github.com/a/b",
+            "http://github.com/a/b",
+            "https://GitHub.com/a/b",
+            "HTTPS://WWW.HUGGINGFACE.CO/o/m",
+        ] {
+            assert!(source_of(text).is_some(), "{text}");
+        }
+        assert_eq!(
+            claims_of("NOTICE", "http://github.com/a/b is MIT\n").len(),
+            1
+        );
     }
 
     #[test]
