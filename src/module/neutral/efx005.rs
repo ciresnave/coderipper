@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
-//! EFX-005: a method that both changes state and answers a query (Rust).
+//! EFX-005: a method that both changes state and answers a query (Rust and TypeScript).
+//!
+//! **TypeScript:** see `efx005/typescript.rs`.
 //!
 //! **What this judges (Rust, from the source alone):** every method of an inherent `impl` block, in `.rs` files outside vendored
 //! directories, `tests/`, `examples/`, `benches/`, `build.rs`, outside `#[cfg(test)]` items and `#[test]` functions, whose receiver is
@@ -17,7 +19,12 @@
 //! `&mut self` receiver is the proxy); a return type hidden behind an alias; macro-generated methods; other languages. A file `syn`
 //! cannot parse is named in a note, never read as clean. Info severity, Low confidence, opt-in (`check EFX-005`).
 
+mod typescript;
+
+use super::efx003::is_dev_path;
 use super::rust_package::{load, unparsed_note};
+use super::rust_src::MAX_BYTES;
+use super::ts_source::is_source;
 use super::{RepoView, Verdict};
 use crate::checks::size_coupling::is_cfg_test;
 use crate::finding::{Confidence, Finding, Location, Severity};
@@ -89,6 +96,15 @@ fn is_self(ty: &Type) -> bool {
         Type::Group(g) => is_self(&g.elem),
         _ => false,
     }
+}
+
+/// The same names in TypeScript's spelling: the stem alone, or before `_` or a capital.
+fn is_ts_idiom(name: &str) -> bool {
+    IDIOMS.iter().any(|w| {
+        name.strip_prefix(w).is_some_and(|r| {
+            r.is_empty() || r.starts_with('_') || r.starts_with(|c: char| c.is_ascii_uppercase())
+        })
+    })
 }
 
 /// `Result<(), E>` (or an alias spelled `Result<()>`): it reports failure, which carries no answer.
@@ -193,8 +209,13 @@ impl<'ast> Visit<'ast> for Collect {
 
 pub(super) fn judge(view: &RepoView) -> Verdict {
     let loaded = load(view);
-    if loaded.packages.is_empty() {
-        return super::rust_package::nothing_to_read(ID, &loaded, "the repository tracks no Rust package source outside tests, examples and vendored trees");
+    let ts: Vec<&String> = view
+        .paths()
+        .iter()
+        .filter(|p| is_source(p) && !is_dev_path(p))
+        .collect();
+    if loaded.packages.is_empty() && ts.is_empty() {
+        return super::rust_package::nothing_to_read(ID, &loaded, "the repository tracks no Rust package or TypeScript source outside tests, examples and vendored trees");
     }
     let mut findings = Vec::new();
     for p in &loaded.packages {
@@ -224,6 +245,41 @@ pub(super) fn judge(view: &RepoView) -> Verdict {
             }
         }
     }
+    let total = ts.len();
+    let mut unparsed_ts: Vec<&str> = Vec::new();
+    for path in ts {
+        let Some(text) = view.read(path) else {
+            unparsed_ts.push(path);
+            continue;
+        };
+        if text.len() > MAX_BYTES || !(text.contains("class") && text.contains("this.")) {
+            continue;
+        }
+        let Some(sites) = typescript::read(path, &text, is_ts_idiom) else {
+            unparsed_ts.push(path);
+            continue;
+        };
+        for site in sites {
+            findings.push(
+                Finding::new(
+                    ID,
+                    Severity::Info,
+                    Confidence::Low,
+                    view.name(),
+                    format!(
+                        "`{}` changes a field of `this` and returns a value: it changes state and answers a query in one call",
+                        site.name
+                    ),
+                    "Split it into a command that returns nothing and a query that changes nothing, unless the mix is an accepted idiom (pop, take, next) or is meant.",
+                )
+                .location(Location::new(path.as_str(), Some(site.line)))
+                .subject(site.name)
+                .positive_control(format!(
+                    "{total} production TypeScript file(s) tracked; {path} was parsed and its class methods read"
+                )),
+            );
+        }
+    }
     findings.sort_by(|a, b| {
         let key = |f: &Finding| {
             f.location
@@ -233,9 +289,23 @@ pub(super) fn judge(view: &RepoView) -> Verdict {
         };
         key(a).cmp(&key(b))
     });
-    match unparsed_note(ID, &loaded.unparsed) {
-        Some(note) => Verdict::Noted(findings, vec![note]),
-        None => Verdict::Findings(findings),
+    let mut notes: Vec<String> = unparsed_note(ID, &loaded.unparsed).into_iter().collect();
+    if !unparsed_ts.is_empty() {
+        notes.push(format!(
+            "{ID}: {} TypeScript file(s) could not be parsed and were not read: {}",
+            unparsed_ts.len(),
+            unparsed_ts
+                .iter()
+                .take(5)
+                .copied()
+                .collect::<Vec<_>>()
+                .join(", ")
+        ));
+    }
+    if notes.is_empty() {
+        Verdict::Findings(findings)
+    } else {
+        Verdict::Noted(findings, notes)
     }
 }
 
@@ -254,6 +324,43 @@ mod tests {
             Verdict::Findings(f) | Verdict::Noted(f, _) => f,
             Verdict::NotApplicable(r) => panic!("not applicable: {r}"),
         }
+    }
+
+    #[test]
+    fn a_typescript_method_that_changes_a_field_and_returns_a_value_is_reported() {
+        let src = "\
+class A {
+  bump() { this.n++; return this.n }
+  add(x) { this.items.push(x); return this.items.length }
+  total(x) { this.n += x; return this.n }
+  put(k, v) { this.seen[k] = v; return true }
+  each(xs) { xs.forEach((x) => { this.n = x }); return 1 }
+  constructor() { this.n = 0; return this }
+  set value(v) { this.n = v }
+  get value() { this.reads++; return this.n }
+  popLast() { this.n--; return this.n }
+  chain() { this.n = 1; return this }
+  quiet(): void { this.n = 1; return helper() }
+  bare() { if (x) return; this.n = 1; return undefined }
+  lazy() { this.cached ??= load(); return this.cached }
+  deep() { this.a.b = 1; return 1 }
+  inner() { this.n = 1; list.map((x) => { return x }) }
+  own() { run(function () { this.n = 1 }); return 1 }
+  query() { return this.n }
+}
+class B extends React.Component { bump() { this.n++; return this.n } }
+";
+        let found = match judge(&RepoView::from_files(&[("src/a.ts", src)])) {
+            Verdict::Findings(f) => f,
+            _ => panic!("expected findings"),
+        };
+        let got: Vec<u32> = found
+            .iter()
+            .filter_map(|x| x.location.as_ref().and_then(|l| l.line))
+            .collect();
+        assert_eq!(got, vec![2, 3, 4, 5, 6], "{found:?}");
+        assert_eq!(found[0].subject.as_deref(), Some("A::bump"));
+        found[0].clone().validate().unwrap();
     }
 
     #[test]

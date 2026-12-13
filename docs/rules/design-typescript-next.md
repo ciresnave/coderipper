@@ -1,6 +1,6 @@
 # Design note: the next TypeScript rules, and the PRF-004 marker
 
-> Proposal; PRF-004, ERR-005 and ERR-007 are built (Rust and TypeScript), the rest is not. Written by the coderipper lane at `origin/main` 1cd58cab, 2026-12-13 (ROADMAP items 8, 11 and 12).
+> Proposal; PRF-004, ERR-005, ERR-007 and EFX-005 are built (Rust and TypeScript), the rest is not. Written by the coderipper lane at `origin/main` 1cd58cab, 2026-12-13 (ROADMAP items 8, 11 and 12).
 
 ## Where TypeScript stands
 
@@ -77,6 +77,10 @@ that is not `this`. The Rust half's idiom name list applies (`pop`, `take`, `nex
 alone is not a change). Constructors, accessors and React components are not read. Info, Low, opt-in.
 
 This is stricter than the Rust half (it looks at the body), and it misses mutation through a local alias of a field.
+
+**Measured at build, 2026-12-13** (the same three repositories at their checkouts' `HEAD`; one reader, the lane that built it): 4
+sites. All have the shape; all look meant (a rate limiter that consumes and answers, a login that keeps its session and returns the
+reply, an append that says whether it fitted, a count of what was removed). It stays opt-in.
 
 ## PRF-004: hot loops allocate nothing (Rust and TypeScript)
 

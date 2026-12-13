@@ -977,7 +977,7 @@ const READS_ONLY: &[(&str, &[&str])] = &[
     ("EFX-002", &["rust"]),
     ("CON-011", &["rust"]),
     ("EFX-007", &["rust"]),
-    ("EFX-005", &["rust"]),
+    ("EFX-005", &["rust", "typescript"]),
     ("REL-009", &["rust"]),
     ("TYP-001", &["rust"]),
     ("TYP-002", &["rust"]),
