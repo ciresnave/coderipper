@@ -85,6 +85,7 @@ mod sup006;
 mod sup009;
 mod sup010;
 mod sup011;
+mod sup018;
 mod sup021;
 mod support_statement;
 mod surface;
@@ -355,6 +356,10 @@ const RULES: &[Rule] = &[
     Rule {
         id: "PRF-006",
         judge: prf006::judge,
+    },
+    Rule {
+        id: "SUP-018",
+        judge: sup018::judge,
     },
     Rule {
         id: "PRF-009",
@@ -1049,6 +1054,7 @@ const PROVEN: &[&str] = &[
     "PRF-015",
     "PRF-019",
     "PRF-020",
+    "SUP-018",
     "RDB-004",
     "RDB-007",
     "TST-003",
