@@ -1,6 +1,6 @@
 # Design note: the next TypeScript rules, and the PRF-004 marker
 
-> Proposal; PRF-004 is built for Rust, the rest is not. Written by the coderipper lane at `origin/main` 1cd58cab, 2026-12-13 (ROADMAP items 8, 11 and 12).
+> Proposal; PRF-004 is built (Rust and TypeScript), the rest is not. Written by the coderipper lane at `origin/main` 1cd58cab, 2026-12-13 (ROADMAP items 8, 11 and 12).
 
 ## Where TypeScript stands
 

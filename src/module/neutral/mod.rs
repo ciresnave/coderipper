@@ -959,7 +959,7 @@ const READS_ONLY: &[(&str, &[&str])] = &[
     ("ERR-003", &["rust"]),
     ("TYP-006", &["rust"]),
     ("PRF-003", &["rust"]),
-    ("PRF-004", &["rust"]),
+    ("PRF-004", &["rust", "typescript"]),
     ("PRF-005", &["rust"]),
     ("PRF-009", &["rust"]),
     ("PRF-015", &["rust"]),

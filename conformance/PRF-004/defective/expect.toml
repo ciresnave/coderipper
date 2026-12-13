@@ -1,6 +1,11 @@
-# The seeded defect: a `format!` in a loop tagged hot (line 6).
+# The seeded defect: a `format!` (Rust, line 6) and a template literal (TypeScript, line 4) in loops tagged hot.
 
 [[expect]]
 rule = "PRF-004"
 file = "src/lib.rs"
 line = 6
+
+[[expect]]
+rule = "PRF-004"
+file = "src/hot.ts"
+line = 4
