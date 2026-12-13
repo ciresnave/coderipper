@@ -1,0 +1,6 @@
+# The seeded defect: a performance claim in a package with no benchmark (line 2).
+
+[[expect]]
+rule = "PRF-020"
+file = "src/lib.rs"
+line = 2

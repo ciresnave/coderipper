@@ -332,6 +332,19 @@ impl std::fmt::Display for LineRange {
     }
 }
 
+/// A waiver of a performance rule needs evidence: its `reason` names a benchmark or profile (a link or a `benches/`-style path).
+fn require_benchmark_link(entry: &AllowEntry) -> anyhow::Result<()> {
+    anyhow::ensure!(
+        ![crate::rule_id::PRF_009, crate::rule_id::PRF_015, crate::rule_id::PRF_020]
+            .contains(&entry.check.as_str())
+            || crate::module::has_benchmark(&entry.reason),
+        "`[[allow]]` of `{}` for `{}`: the `reason` of a performance waiver must name a benchmark or profile (an http(s) link or a path with a benches/ directory)",
+        entry.check,
+        entry.file
+    );
+    Ok(())
+}
+
 fn parse_line_range(text: &str) -> Result<LineRange, String> {
     let bad = || {
         format!("`lines = \"{text}\"` is not a line (\"12\") or an inclusive range (\"10-20\") of lines counted from 1")
@@ -438,6 +451,9 @@ impl Allowlist {
         }
         if list.buf_baseline.is_none() {
             list.buf_baseline = wide_baseline;
+        }
+        for entry in &list.entries {
+            require_benchmark_link(entry)?;
         }
         Ok(list)
     }
@@ -562,6 +578,28 @@ reason = "published crate API, consumed outside this portfolio"
         )
         .unwrap();
         Allowlist::load(tmp.path())
+    }
+
+    #[test]
+    fn a_performance_waiver_needs_a_benchmark_link() {
+        use super::{require_benchmark_link, AllowEntry};
+        let entry = |check: &str, reason: &str| AllowEntry {
+            check: check.into(),
+            file: "src/lib.rs".into(),
+            symbol: None,
+            lines: None,
+            reason: reason.into(),
+            source: None,
+            declared_public: false,
+            crate_scope: None,
+            run_scoped: false,
+            member_prefix: None,
+        };
+        assert!(require_benchmark_link(&entry("PRF-020", "fast enough")).is_err());
+        assert!(
+            require_benchmark_link(&entry("PRF-020", "measured, see tools/benches/x.rs")).is_ok()
+        );
+        assert!(require_benchmark_link(&entry("SUP-001", "fast enough")).is_ok());
     }
 
     #[test]

@@ -1,0 +1,6 @@
+# The seeded defect: a header names a holder that no notice file credits (line 2).
+
+[[expect]]
+rule = "SUP-018"
+file = "vendor/kernel.c"
+line = 2

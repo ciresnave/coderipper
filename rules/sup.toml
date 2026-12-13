@@ -574,3 +574,53 @@ checked_today = "Each .github/workflows/*.yml|yaml: a job of a pull_request or p
 [rule.applicability]
 languages = ["any"]
 scopes = ["first_party"]
+
+[[rule]]
+id = "SUP-018"
+title = "Copyright holders in file headers are credited"
+domain = "SUP"
+statement = "A copyright holder named in a source file's header is also credited in a notice file of the repository."
+rationale = "Code that carries somebody's copyright line came from somewhere; its licence and notice have to travel with it."
+evidence_tiers = ["V5"]
+evidence_strength = "C"
+contested = false
+scope = "project"
+network = "local"
+unit = "package"
+executes_project_code = false
+default_severity = "high"
+confidence_class = "medium"
+kb_refs = []
+remediation = "Credit the holder, with the licence the code came under, in NOTICE or a THIRD_PARTY file."
+related = ["SUP-016"]
+checked_today = "Any language, default on, advisory: the first 15 lines of every tracked source file (by extension). A comment line that reads Copyright, optionally (c), a year and a holder, or SPDX-FileCopyrightText with a holder, names a holder. The holder is credited when the name appears in a notice-like file (a name starting LICENSE, LICENCE, COPYING, COPYRIGHT, NOTICE, THIRD_PARTY, README, PROVENANCE, ATTRIBUTION, CREDITS, AUTHORS or SOURCES, one ending .provenance, or one under a licenses directory), compared without case, punctuation or Inc.-style suffixes. One High finding at medium confidence per holder credited nowhere, with the file count. Not judged: a holder named with no year, a header below line 15, code copied without its header, a licence identifier with no holder, whether the credit meets the licence."
+lifecycle = "experimental"
+
+[rule.applicability]
+languages = ["any"]
+scopes = ["first_party"]
+
+[[rule]]
+id = "SUP-019"
+title = "A provenance record's licence is the one its source publishes"
+domain = "SUP"
+statement = "The licence a provenance record claims for a source repository is the licence that source publishes."
+rationale = "A record that names the wrong licence lets a copy that may not be distributed be distributed."
+evidence_tiers = ["V5"]
+evidence_strength = "C"
+contested = false
+scope = "project"
+network = "network"
+unit = "package"
+executes_project_code = false
+default_severity = "high"
+confidence_class = "high"
+kb_refs = []
+remediation = "Correct the record to the licence the source publishes, and check that the copy may be distributed under it."
+related = ["SUP-018"]
+checked_today = "Any language, opt-in, network: records (names starting PROVENANCE, NOTICE, ATTRIBUTION, SOURCES or CREDITS, or ending .provenance, .PROVENANCE.md or .PIN) that name a Hugging Face Hub or GitHub repository and a licence, from a *.provenance TOML file, a table with source and licence columns, or prose with exactly one source URL and one licence id. The source's public API is asked once per source and revision; a High finding when the published licence id is none of those claimed. Unreachable, missing or unlicensed sources are gaps. Not judged: other hosts, whether the published metadata is right, derivative works, whether the use is within the licence."
+lifecycle = "experimental"
+
+[rule.applicability]
+languages = ["any"]
+scopes = ["first_party"]

@@ -6,6 +6,23 @@ to crates.io on 2026-10-12** (the PM read `yanked=false` back); crates.io also l
 yanked (read from the registry API on 2026-10-14), though their entries below still say "proposed"; 0.3.0 - 0.6.2 were not published, and none of these is
 recorded here as tagged on GitHub: the earlier ones are the versions of `main` at each merge.
 
+## 0.49.0 - 2026-12-13 (proposed, Breaking: four new default-on rules)
+
+**PRF-020 is built: performance claims have a benchmark.** A Rust file with `#[inline(always)]`, a `*_unchecked` call or an `unsafe`
+commented as for speed, in a package with no benchmark, is one Low, advisory finding. It is on in `extended` and `portfolio`. Declare a
+benchmark kept elsewhere with `[perf] benchmarks = ["<package name>: <tracked path>"]`; turn the rule off as any other. A new refusal:
+an `[[allow]]` of PRF-020 whose `reason` names no benchmark link or path is a configuration error.
+**PRF-009, PRF-015 and PRF-019 are built** (default on, Low, advisory, Rust): a regex compiled inside a loop, a vector collected only to be
+iterated, and a padded `repr(C)` struct of primitive fields. An `[[allow]]` of PRF-009 or PRF-015 also needs a benchmark link or path.
+
+**SUP-018 is built: a copyright holder named in a file header is credited.** A `Copyright (c) YEAR Holder` or `SPDX-FileCopyrightText`
+line in the first 15 lines of a source file, whose holder appears in no notice-like file of the repository, is one High, advisory
+finding per holder. Default on in `extended` and `portfolio`.
+
+**SUP-019 is built: a provenance record's licence is compared with the one its source publishes.** Records that name a Hugging Face
+or GitHub source and a licence (a `*.provenance` file, a table, or prose with exactly one of each) are checked against the source's
+public API; a mismatch is High, and a source that cannot be compared is a gap, never a pass. Opt-in, network: `check SUP-019`.
+
 ## 0.48.28 - 2026-12-12 (proposed, CI)
 
 **The portfolio workflow installs 0.48.27** (from 0.48.21). Callers pick it up by moving their workflow SHA.

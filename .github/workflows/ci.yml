@@ -103,7 +103,7 @@ jobs:
     name: Portfolio checks
     permissions:
       contents: read
-    uses: ciresnave/coderipper/.github/workflows/portfolio.yml@25097bfe9cd40cd59ee1776ce351f0903a06f11d # #386 (0.48.12)
+    uses: ciresnave/coderipper/.github/workflows/portfolio.yml@1cd58cab303667e15a96095c6ffcf7a01828e15d # #402 (installs 0.48.27)
 
   # The jobs below are new with the library's first release. They are not (yet) required checks: only the matrix above is.
   docs:

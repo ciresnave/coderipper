@@ -57,9 +57,12 @@ mod ops010;
 mod ops012;
 mod patent_index;
 mod patent_sweep;
+mod perf;
 mod prf003;
 mod prf005;
 mod prf006;
+mod prf020;
+pub(crate) use prf006::has_benchmark;
 mod rdb002;
 mod rdb003;
 mod rdb004;
@@ -82,6 +85,8 @@ mod sup006;
 mod sup009;
 mod sup010;
 mod sup011;
+mod sup018;
+mod sup019;
 mod sup021;
 mod support_statement;
 mod surface;
@@ -354,6 +359,30 @@ const RULES: &[Rule] = &[
         judge: prf006::judge,
     },
     Rule {
+        id: "SUP-018",
+        judge: sup018::judge,
+    },
+    Rule {
+        id: "SUP-019",
+        judge: sup019::judge,
+    },
+    Rule {
+        id: "PRF-009",
+        judge: perf::prf009,
+    },
+    Rule {
+        id: "PRF-015",
+        judge: perf::prf015,
+    },
+    Rule {
+        id: "PRF-019",
+        judge: perf::prf019,
+    },
+    Rule {
+        id: "PRF-020",
+        judge: prf020::judge,
+    },
+    Rule {
         id: "RDB-004",
         judge: rdb004::judge,
     },
@@ -535,7 +564,7 @@ pub fn opt_in_rule_ids() -> &'static [&'static str] {
         "EFX-007", "CON-010", "REL-009", "TYP-002", "EXT-004", "COR-006", "API-008", "CON-012",
         "RDB-003", "SUP-021", "COR-012", "DOC-003", "PRF-006", "MOD-007", "EFX-005", "RDB-002",
         "OPS-002", "TYP-004", "ERR-007", "OPS-007", "ERR-002", "REL-002", "ERR-003", "ERR-005",
-        "SEC-001", "COR-002",
+        "SEC-001", "COR-002", "SUP-019",
     ]
 }
 
@@ -926,6 +955,10 @@ const READS_ONLY: &[(&str, &[&str])] = &[
     ("TYP-006", &["rust"]),
     ("PRF-003", &["rust"]),
     ("PRF-005", &["rust"]),
+    ("PRF-009", &["rust"]),
+    ("PRF-015", &["rust"]),
+    ("PRF-019", &["rust"]),
+    ("PRF-020", &["rust"]),
     ("RDB-004", &["rust"]),
     ("RDB-007", &["rust"]),
     ("TST-003", &["rust"]),
@@ -1022,6 +1055,12 @@ const PROVEN: &[&str] = &[
     "PRF-003",
     "PRF-005",
     "PRF-006",
+    "PRF-009",
+    "PRF-015",
+    "PRF-019",
+    "PRF-020",
+    "SUP-018",
+    "SUP-019",
     "RDB-004",
     "RDB-007",
     "TST-003",

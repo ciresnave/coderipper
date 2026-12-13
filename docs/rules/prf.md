@@ -64,6 +64,10 @@ and on running benchmarks, tests or telemetry, so a static scan can offer only p
 | PRF-006 | Performance exceptions documented with benchmark link | P | built in part, **opt-in** (`coderipper check PRF-006`, in no profile): a source comment (`//`, `/* */`, `#`, `--`) that **begins** with `PERF-EXCEPTION:` must give a benchmark reference on its line or the next two (an `http(s)` link, a `benches/`-style path, or a `bench::` name), else one Info finding per file at the first, low confidence. **To adopt:** write `// PERF-EXCEPTION: <what, why> see benches/decode.rs` next to the deviation; a repository with no marker is not applicable. Whether a link resolves or the benchmark shows what the comment says, and a deviation with no marker, are not judged |
 | PRF-007 | Critical query plans avoid full table scans | X | no check yet (catalog record only; needs a live database) |
 | PRF-008 | Tail latency tracked beside averages | X | no check yet (catalog record only; needs runtime telemetry) |
+| PRF-009 | Regular expressions are compiled outside loops | P | built, **default on**, advisory: Rust only; `Regex::new` or `RegexSet::new` inside a loop, one Low finding |
+| PRF-015 | A collection is not built only to be iterated | P | built, **default on**, advisory: Rust only; `collect::<Vec<_>>()` followed at once by `iter()` or `into_iter()`, one Low finding |
+| PRF-019 | repr(C) structs do not waste padding | P | built, **default on**, advisory: Rust only; a primitive-only `#[repr(C)]` struct at least 25% larger than its best field order, one Low finding |
+| PRF-020 | Performance claims have a benchmark | P | built, **default on**, advisory: Rust only; `#[inline(always)]`, `*_unchecked` calls and `unsafe` commented as for speed, in a package with no benchmark, one Low finding per file. A benchmark kept elsewhere is declared with `[perf] benchmarks = ["<package>: <path>"]`; a waiver needs a benchmark link |
 
 The legacy checks do not overlap with this domain.
 
