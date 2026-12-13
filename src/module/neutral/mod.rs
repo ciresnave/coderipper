@@ -59,6 +59,7 @@ mod patent_index;
 mod patent_sweep;
 mod perf;
 mod prf003;
+mod prf004;
 mod prf005;
 mod prf006;
 mod prf020;
@@ -349,6 +350,10 @@ const RULES: &[Rule] = &[
     Rule {
         id: "PRF-003",
         judge: prf003::judge,
+    },
+    Rule {
+        id: "PRF-004",
+        judge: prf004::judge,
     },
     Rule {
         id: "PRF-005",
@@ -954,6 +959,7 @@ const READS_ONLY: &[(&str, &[&str])] = &[
     ("ERR-003", &["rust"]),
     ("TYP-006", &["rust"]),
     ("PRF-003", &["rust"]),
+    ("PRF-004", &["rust"]),
     ("PRF-005", &["rust"]),
     ("PRF-009", &["rust"]),
     ("PRF-015", &["rust"]),
@@ -1053,6 +1059,7 @@ const PROVEN: &[&str] = &[
     "TYP-006",
     "ERR-003",
     "PRF-003",
+    "PRF-004",
     "PRF-005",
     "PRF-006",
     "PRF-009",

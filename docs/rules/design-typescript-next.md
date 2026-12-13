@@ -1,6 +1,6 @@
 # Design note: the next TypeScript rules, and the PRF-004 marker
 
-> Proposal, nothing built. Written by the coderipper lane at `origin/main` 1cd58cab, 2026-12-13 (ROADMAP items 8, 11 and 12).
+> Proposal; PRF-004 is built for Rust, the rest is not. Written by the coderipper lane at `origin/main` 1cd58cab, 2026-12-13 (ROADMAP items 8, 11 and 12).
 
 ## Where TypeScript stands
 
@@ -90,11 +90,6 @@ Not seen: allocation inside a called function. Low, Low, on by default only beca
 
 PRF-004 (fires only where asked, no sample needed beyond fixtures), then ERR-005, ERR-007, EFX-005, ERR-002. One conformance pair
 (`conformance/<ID>/{clean,defective}`) per language half, and the language is added to the rule's claim, not to a new id.
-
-## Sweep before building
-
-`docs/rules/REMAINING.md` lists PRF-004 as `unswept`. It needs a sweep before it is built, recorded in the private records and not in this
-repository. The same holds for every rule in the Rust note below that the table marks `unswept`.
 
 ## Not designed here
 

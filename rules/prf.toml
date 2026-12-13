@@ -93,6 +93,7 @@ kb_refs = []
 remediation = "Hoist or reuse buffers outside the loop, and confirm the gain with an allocation counter."
 related = ["PRF-003"]
 lifecycle = "experimental"
+checked_today = "Rust only (the catalog says any language; the others are not read): in a loop tagged by a comment that begins `PERF-HOT:` directly above it, the calls written as allocations (Vec::new, String::new and from, Box::new, with_capacity, vec!, format!, to_string, to_owned, to_vec, collect, clone), one Low finding at low confidence per tagged loop; not applicable where nothing is tagged. Syntactic: allocations inside called functions or macro arguments, a push that grows a collection, and types are not judged, so a cheap clone is reported too."
 
 [rule.applicability]
 languages = ["any"]
