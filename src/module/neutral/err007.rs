@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
-//! ERR-007: a resource is released on the error path too.
+//! ERR-007: a resource is released on the error path too (Rust and TypeScript).
+//!
+//! **TypeScript:** see `err007/typescript.rs`.
 //!
 //! **What this judges (Rust, from the source alone):** every tracked `.rs` file of a package (outside vendored directories, tests,
 //! examples, tools and `build.rs`, and outside `#[cfg(test)]` items) is parsed with `syn`. In one block, a `let x = ..` binds a value,
@@ -15,7 +17,12 @@
 //! of another language, a release in a different block or function, and a `break` or `continue` that skips it. A file `syn` cannot
 //! parse is named in a note, never read as clean. Exception in 0.47.12: when it is the repository's only Rust file the run says `not applicable` and does not name it (fixed in 0.47.14).
 
+mod typescript;
+
+use super::efx003::is_dev_path;
 use super::rust_package::{load, unparsed_note};
+use super::rust_src::MAX_BYTES;
+use super::ts_source::is_source;
 use super::{RepoView, Verdict};
 use crate::checks::size_coupling::is_cfg_test;
 use crate::finding::{Confidence, Finding, Location, Severity};
@@ -23,6 +30,7 @@ use syn::spanned::Spanned;
 use syn::visit::Visit;
 
 const ID: &str = crate::rule_id::ERR_007;
+const REMEDIATION: &str = "A resource freed only on the success path leaks when the code between acquiring and releasing it fails. Tie the release to scope exit: hold it in a type that releases on drop, a guard, `try`/`finally` or `using`, instead of calling the release at the end.";
 
 const RELEASE_METHODS: &[&str] = &["close", "unlock", "release", "free", "disconnect"];
 const RELEASE_FNS: &[&str] = &[
@@ -195,8 +203,13 @@ impl<'ast> Visit<'ast> for Walk {
 
 pub(super) fn judge(view: &RepoView) -> Verdict {
     let loaded = load(view);
-    if loaded.packages.is_empty() {
-        return super::rust_package::nothing_to_read(ID, &loaded, "the repository tracks no Rust package source outside tests, examples, tools and vendored trees");
+    let ts: Vec<&String> = view
+        .paths()
+        .iter()
+        .filter(|p| is_source(p) && !is_dev_path(p))
+        .collect();
+    if loaded.packages.is_empty() && ts.is_empty() {
+        return super::rust_package::nothing_to_read(ID, &loaded, "the repository tracks no Rust package or TypeScript source outside tests, examples, tools and vendored trees");
     }
     let mut findings = Vec::new();
     for p in &loaded.packages {
@@ -218,7 +231,7 @@ pub(super) fn judge(view: &RepoView) -> Verdict {
                             "`{}` in `{}` is released by hand after a `?` or `return` that can skip the release",
                             site.resource, site.function
                         ),
-                        "A resource freed only on the success path leaks when the code between acquiring and releasing it fails. Tie the release to scope exit: hold it in a type that releases on drop, or a guard, instead of calling the release at the end.",
+                        REMEDIATION,
                     )
                     .location(Location::new(s.path.as_str(), Some(site.line)))
                     .subject(format!("{}:{}:{}", s.path, site.function, site.resource))
@@ -227,6 +240,41 @@ pub(super) fn judge(view: &RepoView) -> Verdict {
                     )),
                 );
             }
+        }
+    }
+    let total = ts.len();
+    let mut unparsed_ts: Vec<&str> = Vec::new();
+    for path in ts {
+        let Some(text) = view.read(path) else {
+            unparsed_ts.push(path);
+            continue;
+        };
+        if text.len() > MAX_BYTES || !typescript::may_release(&text) {
+            continue;
+        }
+        let Some(sites) = typescript::read(path, &text) else {
+            unparsed_ts.push(path);
+            continue;
+        };
+        for site in sites {
+            findings.push(
+                Finding::new(
+                    ID,
+                    Severity::Medium,
+                    Confidence::Low,
+                    view.name(),
+                    format!(
+                        "`{}` in `{}` is released by hand after an `await`, `throw` or `return` that can skip the release",
+                        site.resource, site.function
+                    ),
+                    REMEDIATION,
+                )
+                .location(Location::new(path.as_str(), Some(site.line)))
+                .subject(format!("{path}:{}:{}", site.function, site.resource))
+                .positive_control(format!(
+                    "{total} production TypeScript file(s) tracked; {path} was parsed with the walk that pairs a binding with its manual release and the early exits between them"
+                )),
+            );
         }
     }
     findings.sort_by(|a, b| {
@@ -238,9 +286,23 @@ pub(super) fn judge(view: &RepoView) -> Verdict {
         };
         key(a).cmp(&key(b))
     });
-    match unparsed_note(ID, &loaded.unparsed) {
-        Some(note) => Verdict::Noted(findings, vec![note]),
-        None => Verdict::Findings(findings),
+    let mut notes: Vec<String> = unparsed_note(ID, &loaded.unparsed).into_iter().collect();
+    if !unparsed_ts.is_empty() {
+        notes.push(format!(
+            "{ID}: {} TypeScript file(s) could not be parsed and were not read: {}",
+            unparsed_ts.len(),
+            unparsed_ts
+                .iter()
+                .take(5)
+                .copied()
+                .collect::<Vec<_>>()
+                .join(", ")
+        ));
+    }
+    if notes.is_empty() {
+        Verdict::Findings(findings)
+    } else {
+        Verdict::Noted(findings, notes)
     }
 }
 
@@ -308,6 +370,34 @@ pub fn h() -> Result<(), E> {
 }
 ";
         assert!(found(src).is_empty(), "{:?}", found(src));
+    }
+
+    #[test]
+    fn a_typescript_release_that_an_early_exit_skips_is_reported() {
+        let src = "\
+async function a() { const c = await open(); await c.send(); await c.close() }
+async function b() { const t = setTimeout(stop, 5); const r = await get(); clearTimeout(t) }
+function d() { const c = open(); if (bad) return; c.release() }
+function e() { const c = open(); if (bad) throw new Error('x'); c.end() }
+const f = async () => { const c = open(); try { await c.send() } catch (x) { log(x) } c.close() }
+const g = async () => { const c = open(); try { await c.send() } finally { c.close() } }
+async function h() { const c = open(); await c.send().catch(noop); c.close() }
+async function i() { const c = open(); later(async () => { await x() }); c.close() }
+async function j() { const c = open(); try { await c.send() } catch (x) { throw x } c.close() }
+async function k() { const c = open(); try { await c.send() } finally { log() } c.close() }
+async function l() { const c = open(); await c.send(); other.close() }
+";
+        let found = match judge(&RepoView::from_files(&[("src/a.ts", src)])) {
+            Verdict::Findings(f) => f,
+            _ => panic!("expected findings"),
+        };
+        let got: Vec<u32> = found
+            .iter()
+            .filter_map(|x| x.location.as_ref().and_then(|l| l.line))
+            .collect();
+        assert_eq!(got, vec![1, 2, 3, 4, 9, 10], "{found:?}");
+        assert!(found[0].subject.as_deref().unwrap().ends_with(":a:c"));
+        found[0].clone().validate().unwrap();
     }
 
     #[test]

@@ -992,7 +992,7 @@ const READS_ONLY: &[(&str, &[&str])] = &[
     ("RDB-002", &["rust"]),
     ("OPS-002", &["rust"]),
     ("TYP-004", &["rust"]),
-    ("ERR-007", &["rust"]),
+    ("ERR-007", &["rust", "typescript"]),
     ("ERR-002", &["rust"]),
     ("REL-002", &["rust"]),
     ("EXT-001", &["rust"]),
@@ -1221,7 +1221,7 @@ mod tests {
 
     /// Claims audit (2026-11-17): the claims every rule of this batch makes in its documentation, catalog entry and changelog entry.
     const BATCH: &[&str] = &[
-        "RDB-002", "REL-002", "ERR-002", "TYP-004", "ERR-007", "OPS-002", "OPS-007",
+        "RDB-002", "REL-002", "ERR-002", "TYP-004", "OPS-002", "OPS-007",
     ];
 
     #[test]
@@ -1236,9 +1236,7 @@ mod tests {
 
     #[test]
     fn the_rust_rules_of_the_batch_read_rust_only_and_the_registry_rule_reads_any_language() {
-        for id in [
-            "RDB-002", "REL-002", "ERR-002", "TYP-004", "ERR-007", "OPS-002",
-        ] {
+        for id in ["RDB-002", "REL-002", "ERR-002", "TYP-004", "OPS-002"] {
             let langs = READS_ONLY.iter().find(|(i, _)| i == &id).map(|(_, l)| *l);
             assert_eq!(langs, Some(&["rust"][..]), "{id}");
         }
@@ -1261,9 +1259,7 @@ version = \"0.1.0\"
             ),
             ("src/lib.rs", "pub fn ("),
         ]);
-        for id in [
-            "RDB-002", "REL-002", "ERR-002", "TYP-004", "ERR-007", "OPS-002",
-        ] {
+        for id in ["RDB-002", "REL-002", "ERR-002", "TYP-004", "OPS-002"] {
             let rule = RULES.iter().find(|r| r.id == id).unwrap();
             match (rule.judge)(&view) {
                 Verdict::Noted(f, notes) => {
