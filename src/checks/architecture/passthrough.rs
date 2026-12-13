@@ -20,8 +20,7 @@
 //!
 //! **Weak evidence by construction (V1, low confidence).** Only the shape is checked. A wrapper may still add something the shape does
 //! not show: a name that fixes a meaning, a narrower type that translates, a place to put an invariant later, a stable API over an unstable
-//! callee. The text says so and the rule makes **no** change and offers no list of options (patent watch, rows 64 and 65 of
-//! `docs/PATENT-SWEEP.md`).
+//! callee. The text says so and the rule makes **no** change and offers no list of options.
 //!
 //! **Known limitations / deliberate scope:** syntactic and per file (the callee is named, not resolved); a macro body is not read;
 //! generics, `where` clauses and `async`-ness of the callee are not compared; a wrapper whose parameters are patterns is not a pass-through.

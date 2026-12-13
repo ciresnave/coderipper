@@ -1,4 +1,4 @@
-# The seeded defect: a releasable version (0.3.1) and no docs/PATENT-SWEEP.md.
+# The seeded defect: a releasable version (0.3.1) and a record that names only the 0.2 line.
 
 [[expect]]
 rule = "WSP-013"

@@ -7,8 +7,9 @@
 //! clause whose block holds nothing at all. A block that holds only a comment is the "record in a comment why dropping is safe"
 //! the rule's remediation allows, so it is not reported.
 
-use tree_sitter::{Language, Node, Parser};
+use tree_sitter::{Node, Parser};
 
+use super::neutral::ts_source::{is_source, language_for};
 use super::neutral::RepoView;
 use super::{
     Capabilities, ErrorKind, Event, Hello, Module, ModuleOutput, ModuleSummary, Request, RuleClaim,
@@ -31,9 +32,6 @@ const SEC_004: &str = "SEC-004";
 /// The seventh rule: an `Error` whose message template interpolates a value named for a secret (`${password}`). Opt-in.
 const ERR_009: &str = "ERR-009";
 
-/// File extensions read as TypeScript source (JavaScript joins with its own module row, ROADMAP item 12).
-const EXTENSIONS: &[&str] = &["ts", "tsx", "mts", "cts"];
-
 /// The rules this module claims, by id.
 pub fn rule_ids() -> Vec<&'static str> {
     vec![
@@ -49,47 +47,6 @@ impl TypeScriptModule {
     /// A module over the tracked files of whatever project it is asked about.
     pub fn new() -> Self {
         Self
-    }
-}
-
-/// A tracked path that is first-party TypeScript source: right extension, not a declaration file, not under a vendored or
-/// dependency directory, not a test file (the same carve-outs the Rust rule makes for tests and fixtures).
-fn is_source(path: &str) -> bool {
-    let lower = path.to_ascii_lowercase();
-    let ext = lower.rsplit('.').next().unwrap_or("");
-    if !EXTENSIONS.contains(&ext) || lower.ends_with(".d.ts") {
-        return false;
-    }
-    let skipped_dir = |seg: &str| {
-        matches!(
-            seg,
-            "node_modules"
-                | "vendor"
-                | "vendored"
-                | "third_party"
-                | "dist"
-                | "build"
-                | "tests"
-                | "test"
-                | "__tests__"
-                | "e2e"
-                | "fixtures"
-                | "conformance"
-        )
-    };
-    let mut parts = lower.split('/');
-    let file = parts.next_back().unwrap_or("");
-    if parts.any(skipped_dir) {
-        return false;
-    }
-    !(file.contains(".test.") || file.contains(".spec."))
-}
-
-fn language_for(path: &str) -> Language {
-    if path.to_ascii_lowercase().ends_with(".tsx") {
-        tree_sitter_typescript::LANGUAGE_TSX.into()
-    } else {
-        tree_sitter_typescript::LANGUAGE_TYPESCRIPT.into()
     }
 }
 

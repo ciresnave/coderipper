@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
-//! `patent-sweep-record`: a project that can be released has a patent sweep on record for the version line it releases.
+//! `patent-sweep-record`: a tracked patent sweep record covers the version line the project releases.
 //!
 //! **What this judges (CireSnave, 2026-10-25, first-hand in the PM session: "Ensure a patent sweep has been done of every one of
 //! our projects before release."):** the repository declares a version that could be published (the root `Cargo.toml`'s
 //! `[package]` version, else `[workspace.package]` version, unless `publish = false`; or the root `package.json`'s `version`,
 //! unless `"private": true`), and then:
-//! - **Medium:** no tracked file `docs/PATENT-SWEEP.md` (or, where a repository keeps its documents at the top, `PATENT-SWEEP.md` at the root:
-//!   `docs/` is read first, and the finding names the file that was read).
+//! - **Not applicable:** no tracked file `docs/PATENT-SWEEP.md` (or, where a repository keeps its documents at the top, `PATENT-SWEEP.md` at
+//!   the root: `docs/` is read first, and the finding names the file that was read). Records may be kept outside the repository (CireSnave,
+//!   2026-12-13), so an absent file says nothing about whether a sweep was done, and this rule does not claim it.
 //! - **Medium:** the file is there, but no version in it is in the same **version line** as the manifest's: `0.9` for any `0.9.x`
 //!   (before 1.0 the second number is the major, CireSnave 2026-09-24), `2` for any `2.x.y`. A sweep names the version it covered;
 //!   a sweep of `0.8.3` does not cover `0.9.0`.
@@ -159,38 +160,27 @@ pub(super) fn judge(view: &RepoView) -> Verdict {
         );
     };
     let project = view.name();
-    // `docs/PATENT-SWEEP.md`, else the root file; neither tracked: the finding asks for the first
+    // `docs/PATENT-SWEEP.md`, else the root file
     let record = if !view.has(RECORD) && view.has(ROOT_RECORD) {
         ROOT_RECORD
     } else {
         RECORD
     };
+    if !view.has(record) {
+        return Verdict::NotApplicable(format!(
+            "the repository tracks no {RECORD}; a record kept outside the repository is not read"
+        ));
+    }
     let Some(line) = line_of(&version) else {
         return Verdict::NotApplicable(format!(
             "{manifest} declares the version {version}, which has no major.minor to name a version line"
         ));
     };
     let advice = format!(
-        "A file that exists is not a sweep, and no file is none. Do the patent sweep (C:\\Projects\\PATENT-SWEEP-PROCESS.md): list the project's ideas, search patent sources, read the closest \
+        "A file that exists is not a sweep. Do the patent sweep (C:\\Projects\\PATENT-SWEEP-PROCESS.md): list the project's ideas, search patent sources, read the closest \
          hits claim by claim, and record it in {record} naming the version it covers ({version}, version line {line}). It is a \
          due-diligence read, not a legal opinion. A project that will never be released opts out with an [[allow]] entry and a reason."
     );
-    if !view.has(record) {
-        return Verdict::Findings(vec![Finding::absence(
-            ID,
-            Severity::Medium,
-            Confidence::High,
-            project,
-            format!("{manifest} declares version {version}, and the repository has no {record}"),
-            advice,
-            format!(
-                "the search covered the {} tracked files for {record}",
-                view.paths().len()
-            ),
-        )
-        .location(Location::new(record, None))
-        .subject("WSP-013")]);
-    }
     let Some(text) = view.read(record) else {
         return Verdict::Findings(Vec::new());
     };
@@ -280,16 +270,9 @@ mod tests {
     const BODY: &str = "## Ideas swept\n## Queries\n## Hits\n";
 
     #[test]
-    fn a_releasable_project_with_no_record_is_a_finding_at_the_record() {
-        let f = findings(run(&[("Cargo.toml", CARGO)]));
-        assert_eq!(f.len(), 1, "{f:?}");
-        assert_eq!(f[0].check_id, "WSP-013");
-        assert_eq!(f[0].location.as_ref().unwrap().file, RECORD);
-        assert!(
-            f[0].summary.contains("no docs/PATENT-SWEEP.md"),
-            "{}",
-            f[0].summary
-        );
+    fn a_releasable_project_that_tracks_no_record_is_not_judged() {
+        let v = run(&[("Cargo.toml", CARGO)]);
+        assert!(matches!(v, Verdict::NotApplicable(_)));
     }
 
     #[test]
@@ -304,12 +287,6 @@ mod tests {
         ]));
         assert!(!f.is_empty(), "{f:?}");
         assert!(f.iter().all(|x| x.summary.contains(ROOT_RECORD)), "{f:?}");
-        // positive control: neither file is still a finding that asks for docs/PATENT-SWEEP.md
-        let none = findings(run(&[("Cargo.toml", CARGO)]));
-        assert!(
-            none[0].summary.contains("no docs/PATENT-SWEEP.md"),
-            "{none:?}"
-        );
         // docs/ wins when both are there
         let both = findings(run(&[
             ("Cargo.toml", CARGO),
@@ -427,10 +404,17 @@ mod tests {
     #[test]
     fn package_json_and_a_workspace_version_are_read() {
         let npm = "{\"name\":\"a\",\"version\":\"1.2.3\"}";
-        assert_eq!(findings(run(&[("package.json", npm)])).len(), 1);
+        let stale = format!("swept 0.9.0\n{BODY}");
+        assert_eq!(
+            findings(run(&[("package.json", npm), (RECORD, &stale)])).len(),
+            1
+        );
         let record = format!("swept 1.0.0\n{BODY}");
         assert!(findings(run(&[("package.json", npm), (RECORD, &record)])).is_empty());
         let ws = "[workspace]\nmembers = [\"a\"]\n[workspace.package]\nversion = \"0.4.0\"\n";
-        assert_eq!(findings(run(&[("Cargo.toml", ws)])).len(), 1);
+        assert_eq!(
+            findings(run(&[("Cargo.toml", ws), (RECORD, &stale)])).len(),
+            1
+        );
     }
 }

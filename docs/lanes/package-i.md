@@ -2,7 +2,7 @@
 
 Claimed by the coderipper-c lane (PM go, 2026-11-06). Read [README](README.md) first, then the rows of these rules in [`docs/rules/REMAINING.md`](../rules/REMAINING.md). All are Rust, source only (`syn`), per
 package; **neutral-module checks** like Package F: one file per rule (or detection) in `src/module/neutral/`, registered in `mod.rs` (the `RULES` row, `READS_ONLY`, `PROVEN`, and
-`opt_in_rule_ids` until measured), a `rules/*.toml` `checked_today`, `docs/rules/*.md`, fixtures, a `changelog.d/` fragment and a `patent-sweep.d/` fragment. `concurrency.rs` is the pattern.
+`opt_in_rule_ids` until measured), a `rules/*.toml` `checked_today`, `docs/rules/*.md`, fixtures and a `changelog.d/` fragment. `concurrency.rs` is the pattern.
 
 Not in this package (claimed elsewhere): F (CON-002, CON-003, CON-004, REL-003; merged), G (ERR-001, TYP-006), the main lane (EXT-003, SEC-005 in #250; Package H), B (API, COR, ERR-004).
 

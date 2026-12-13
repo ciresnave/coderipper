@@ -25,7 +25,7 @@
 //! or `Deserialize`, a builder and an `unsafe` constructor are not seen; `#[serde(try_from = ..)]` and `#[serde(from = ..)]` count as a
 //! validated path for `Deserialize`. A type with a public field and a checking constructor may be a plain data record whose check is a
 //! convenience, which is why the inferred half is Info. The text names the fields and nothing else: it makes no change and offers no
-//! options (patent watch, rows 64 and 65 of `docs/PATENT-SWEEP.md`).
+//! options.
 //!
 //! **No declaration:** the declared half has nothing to judge and the note says so; the inferred half runs only when asked for.
 //!

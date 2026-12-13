@@ -12,9 +12,9 @@
 //! so a narrower key could serve a stale result), the toolchain (`rustc -vV`), the cargo features, and the environment variables that
 //! change what a build does (`RUSTFLAGS` and the like). A change to any one of them is a miss.
 //!
-//! **Design rules (patent reading of US10459822B1, `docs/PATENT-SWEEP.md` hit 15):** the key is always the whole committed tree plus the
+//! **Design rules:** the key is always the whole committed tree plus the
 //! toolchain and options; **never a per-file, per-snippet or per-function hash**; **never a prior result reused for a partly changed tree**;
-//! the store is local, never shared or remote. A change to any of these needs a new sweep.
+//! the store is local, never shared or remote. A change to any of these needs a new design review.
 //!
 //! **What it never does:**
 //! - Correctness never depends on it. No cache directory, a repository that is not git, an unreadable or damaged entry, a key that

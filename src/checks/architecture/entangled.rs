@@ -21,9 +21,9 @@
 //! **Weak evidence by construction (low confidence, Info).** The same limits as `MOD-006`: commit granularity decides, a repository that
 //! squash-merges records one commit per pull request so unrelated modules appear together, and a young module has few commits. The
 //! finding names the two edges (with file and line) and the commits, and says what to look at: merge the two modules, or decide the
-//! direction and remove the back reference. It does not rank pairs, score them or generate a refactoring (patent watch, the Infosys
-//! row of `docs/PATENT-SWEEP.md`, US20100070948A1: no generated prescriptions, no evaluation of their effect, no automatic change), and it
-//! reads no defect or issue identifier from a commit message (the IBM rows).
+//! direction and remove the back reference. It does not rank pairs, score them or generate a refactoring
+//! (no generated prescriptions, no evaluation of their effect, no automatic change), and it reads no defect or issue identifier from a
+//! commit message.
 //!
 //! **Known limitations / deliberate scope:** only direct mutual references between two top-level modules are read, not a longer loop
 //! through a third; the crate root and `#[path]` modules are not read as `MOD-002` does not read them; renames are not followed; a

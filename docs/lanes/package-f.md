@@ -5,7 +5,7 @@ not architecture checks: they are **neutral-module checks**, so the loop in the 
 `conformance/CON-006` and `conformance/SEC-004` are laid out) and the profile (the `classic` column of `builtin_checks!` in `src/builtin.rs` is the model; read how the neutral module checks are kept out of `classic`).
 
 **CON-002** (`rules/concurrency.toml`): a guard (`MutexGuard`, `RwLock*Guard`, `RefCell` `Ref`/`RefMut`, or a name bound from `.lock()`, `.read()`, `.write()`, `.borrow()`, `.borrow_mut()`) still in scope at an
-`.await` inside an `async fn` or `async` block. Copy the guard naming and visiting of `lock_order.rs` (CON-006; patent idea 19 swept the neighbouring mechanism: read that row first). Syntactic only: a guard moved
+`.await` inside an `async fn` or `async` block. Copy the guard naming and visiting of `lock_order.rs` (CON-006). Syntactic only: a guard moved
 into `drop(g)` or in a block that ends before the await is not held; a guard from a `tokio::sync` lock is meant to be held across awaits and is not reported. Clippy has `await_holding_lock` and
 `await_holding_refcell_ref`, so measure what yours adds over clippy; if it adds nothing on the corpus, say so in the PR rather than ship a duplicate. Ship at Medium until the sample is read.
 

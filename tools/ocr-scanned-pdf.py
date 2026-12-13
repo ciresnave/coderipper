@@ -1,9 +1,8 @@
 # SPDX-License-Identifier: MIT OR Apache-2.0
-"""OCR a scanned two-column patent PDF page range (used for the US12645455B2 check, 2026-11-16).
+"""OCR a scanned two-column PDF page range.
 
 Setup (Python 3.14 venv; 3.15 has no onnxruntime wheel):
     pip install pypdfium2 pillow rapidocr-onnxruntime
-Fetch the USPTO PDF:  https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/<number>
 Usage: python ocr-scanned-pdf.py <pdf> <first-page> <last-page> <out.txt>
 Renders each page at 3x, OCRs left and right columns separately, and saves the page
 crops next to <out.txt> so the claim text can be checked against the images by eye.
