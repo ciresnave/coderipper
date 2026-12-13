@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
 //! Which tracked files are TypeScript source and which grammar reads them. A leaf shared by the TypeScript module and the
 //! neutral rules that read TypeScript, so that neither has to import the other.
 
