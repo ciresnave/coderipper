@@ -4,7 +4,7 @@
 //! schema `.parse(..)` call. A nested class's body is that class's, not the outer one's.
 
 use super::{claim, Claimed};
-use crate::module::typescript::language_for;
+use crate::module::neutral::ts_source::language_for;
 use tree_sitter::{Node, Parser};
 
 const CLASS_KINDS: &[&str] = &["class_declaration", "abstract_class_declaration", "class"];

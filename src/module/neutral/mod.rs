@@ -86,6 +86,7 @@ mod sup021;
 mod support_statement;
 mod surface;
 mod test_artifact_path;
+pub(crate) mod ts_source;
 mod tst003;
 mod tst004;
 mod tst006;
