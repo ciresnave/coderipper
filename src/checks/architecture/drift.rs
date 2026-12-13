@@ -19,7 +19,7 @@
 //!
 //! **Weak evidence by construction (low confidence).** Two numbers do not say whether the growth was wanted: a release that added a feature
 //! grows its surface on purpose. The finding gives both numbers and the base, and asks; it does not rank crates or propose a change
-//! (patent watch: no cost-growth model, no co-change matrix; see the addendum in `docs/PATENT-SWEEP.md`). The syntactic limits of
+//! (no cost-growth model, no co-change matrix). The syntactic limits of
 //! `MOD-002` and `ARC-006` apply to both readings.
 //!
 //! **Not done in this version.** The rule record also names instability margins and violations of declared layers over time; those need

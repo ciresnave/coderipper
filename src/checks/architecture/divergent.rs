@@ -24,8 +24,8 @@
 //! **Weak evidence by construction (low confidence, Info).** Commit granularity decides everything: a repository that squash-merges
 //! records one commit per pull request, so the files of unrelated changes in one pull request join, and a repository that commits
 //! per file hides every co-change. A file that is a real hub (a registry, a table) is edited for many reasons by design. The finding names
-//! the groups and the commits and says what to look at; it does not rank files, score them or propose a split (patent watch, the
-//! Trimble row of `docs/PATENT-SWEEP.md`, US9268665B2: no fault count, no fault likelihood).
+//! the groups and the commits and says what to look at; it does not rank files, score them or propose a split (no fault count, no
+//! fault likelihood).
 //!
 //! **Known limitations / deliberate scope:** renames are not followed (`--no-renames`: a moved file's history starts at the move); a
 //! shallow clone cuts the history, which is said in a note; a file with fewer than two counted groups is silent, whatever its history.

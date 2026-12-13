@@ -7,17 +7,14 @@
 A lane's branch edits only its own files plus fragments:
 
     changelog.d/<name>.md          the CHANGELOG entry, without a heading
-    patent-sweep.d/<name>.md       the patent-sweep rows and addendum, with placeholders for the numbers
 
 When the PM gives the lane its version number, the lane runs this script. It
 
  1. sets the version in Cargo.toml, Cargo.lock and (when the minor changes) the README install snippet;
  2. turns the changelog fragments into one `## <version> - <date> (proposed, <kind>)` entry above the newest one;
- 3. numbers the patent-sweep fragments from what the file already holds (hits, queries, ideas), inserts the rows after the last hit
-    row and appends the addendum at the end of docs/PATENT-SWEEP.md;
- 4. deletes the fragments it used.
+ 3. deletes the fragments it used.
 
-Formats are in changelog.d/README.md and patent-sweep.d/README.md. Standard library only. Line endings of each file are kept.
+The format is in changelog.d/README.md. Standard library only. Line endings of each file are kept.
 """
 import argparse
 import datetime
@@ -106,69 +103,6 @@ def stamp_changelog(root, version, date, frags):
     return ("CHANGELOG.md", p, t[: i + 1] + entry + t[i + 1:], crlf)
 
 
-def next_numbers(sweep):
-    hits = [int(m.group(1)) for m in re.finditer(r"^\| (\d+) \| [A-Z]{2,3}[0-9A-Z]", sweep, re.M)]
-    queries = [int(m.group(1)) for m in re.finditer(r"^\| Q(\d+) \|", sweep, re.M)]
-    ideas = [int(m.group(1)) for m in re.finditer(r"\*\*Idea (\d+)", sweep)]
-    ideas += [int(m.group(1)) for m in re.finditer(r"^(\d+)\. \*\*", sweep, re.M)]
-    return max(hits, default=0), max(queries, default=0), max(ideas, default=0)
-
-
-def fill(text, version, date, hit, q, idea):
-    line = ".".join(version.split(".")[:2])
-
-    def num(prefix, base):
-        def sub(m):
-            return str(base + int(m.group(1)))
-        return sub
-
-    text = re.sub(r"\{\{HIT(\d+)\}\}", num("HIT", hit), text)
-    text = re.sub(r"\{\{Q(\d+)\}\}", num("Q", q), text)
-    text = re.sub(r"\{\{IDEA(\d+)\}\}", num("IDEA", idea), text)
-    return text.replace("{{VERSION}}", version).replace("{{LINE}}", line).replace("{{DATE}}", date)
-
-
-def stamp_sweep(root, version, date, frags):
-    if not frags:
-        return None
-    p = os.path.join(root, "docs", "PATENT-SWEEP.md")
-    t, crlf = read(p)
-    hit, q, idea = next_numbers(t)
-    rows, addenda = [], []
-    for f in frags:
-        text, _ = read(f)
-        r = re.search(r"<!-- rows -->\n(.*?)(?=<!-- addendum -->|\Z)", text, re.S)
-        a = re.search(r"<!-- addendum -->\n(.*)\Z", text, re.S)
-        if not r and not a:
-            die(f"{f}: expected a `<!-- rows -->` section, an `<!-- addendum -->` section, or both")
-        if r:
-            rows.append(fill(r.group(1).strip("\n"), version, date, hit, q, idea))
-        if a:
-            addenda.append(fill(a.group(1).strip("\n"), version, date, hit, q, idea))
-        # the next fragment of the same stamp continues the numbers
-        hit += max([int(m) for m in re.findall(r"\{\{HIT(\d+)\}\}", text)], default=0)
-        q += max([int(m) for m in re.findall(r"\{\{Q(\d+)\}\}", text)], default=0)
-        idea += max([int(m) for m in re.findall(r"\{\{IDEA(\d+)\}\}", text)], default=0)
-    if rows:
-        lines = t.split("\n")
-        new = [r for blk in rows for r in blk.split("\n") if r.strip()]
-        for is_query, pat, what in (
-            (False, r"^\| \d+ \| [A-Z]{2,3}[0-9A-Z]", "hit"),
-            (True, r"^\| Q\d+ \|", "query"),
-        ):
-            mine = [r for r in new if bool(re.match(r"^\| Q\d+ \|", r)) == is_query]
-            if not mine:
-                continue
-            last = max((n for n, l in enumerate(lines) if re.match(pat, l)), default=None)
-            if last is None:
-                die(f"docs/PATENT-SWEEP.md has no {what} row to insert after")
-            lines[last + 1:last + 1] = mine
-        t = "\n".join(lines)
-    if addenda:
-        t = t.rstrip("\n") + "\n\n" + "\n\n".join(addenda) + "\n"
-    return ("docs/PATENT-SWEEP.md", p, t, crlf)
-
-
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("version")
@@ -187,22 +121,18 @@ def main():
     if old == a.version:
         die(f"Cargo.toml already says {old}")
     cl_frags = fragments(os.path.join(root, "changelog.d"))
-    ps_frags = fragments(os.path.join(root, "patent-sweep.d"))
     changes = set_cargo_version(root, old, a.version, a.dry_run)
     changes.append(stamp_changelog(root, a.version, a.date, cl_frags))
-    sweep = stamp_sweep(root, a.version, a.date, ps_frags)
-    if sweep:
-        changes.append(sweep)
     for name, _, _, _ in changes:
         print(("would change " if a.dry_run else "changed ") + name)
     if a.dry_run:
-        print(f"{old} -> {a.version}; {len(cl_frags)} changelog and {len(ps_frags)} patent-sweep fragment(s)")
+        print(f"{old} -> {a.version}; {len(cl_frags)} changelog fragment(s)")
         return
     for _, path, text, crlf in changes:
         write(path, text, crlf)
-    for f in cl_frags + ps_frags:
+    for f in cl_frags:
         os.remove(f)
-    print(f"stamped {old} -> {a.version}; removed {len(cl_frags) + len(ps_frags)} fragment(s)")
+    print(f"stamped {old} -> {a.version}; removed {len(cl_frags)} fragment(s)")
 
 
 if __name__ == "__main__":

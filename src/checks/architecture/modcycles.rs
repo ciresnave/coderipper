@@ -24,8 +24,7 @@
 //!
 //! **Weak evidence by construction (medium confidence).** A lower bound: a path inside a macro call's tokens, an alias, a glob re-export
 //! and an item named only by its type are not followed; `#[path]` modules are not read. A cycle found is real as far as its edges are.
-//! The finding names edges and nothing else: no levels, no tree, no metric, no ranking (patent watch of `ARC-002`, row 62 of
-//! `docs/PATENT-SWEEP.md`).
+//! The finding names edges and nothing else: no levels, no tree, no metric, no ranking.
 //!
 //! **Known limitations / deliberate scope:** one package at a time, at `HEAD`; a file `syn` cannot parse is an error, never a smaller
 //! graph; cycles between crates cannot occur in cargo (that is `ARC-002`'s ground, with components).

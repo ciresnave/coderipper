@@ -74,7 +74,6 @@ it doesn't ship. See `docs/FILE-FORMATS.md`.
 | `hosted-service/` | Design notes for the planned hosted service (not part of this crate). |
 | `portfolio-triage/`, `portfolio-ci-coverage.md` | Portfolio-level workflows. |
 | `superpowers/` | Plans, specs and triage notes. |
-| `PATENT-SWEEP.md` | Patent-sweep records and method. |
 | `member-footprint-design.md` | Design note. |
 | `CONSUMER-CHANGES-0.15-TO-0.17.md` | Migration guide for a breaking range. |
 
@@ -93,7 +92,6 @@ output tests), `fixtures/` (shared fixture projects), `common/` (test helpers).
 | `tools/` | `release-tag.sh`, `stamp-version.py` (release and version tooling). |
 | `data/` | Vendored `patent-tiers.json` (+ `LICENSE`, `NOTICE`, `PIN`) used by the patent-safety checks. |
 | `changelog.d/` | One fragment per change; stamped into `CHANGELOG.md` at release. Never edit the changelog by hand. |
-| `patent-sweep.d/` | Patent-sweep fragments, stamped into `docs/PATENT-SWEEP.md` like changelog fragments. |
 
 ## The shape of a check (where things plug in)
 

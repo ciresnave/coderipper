@@ -72,7 +72,6 @@ TypeScript claims; enums; a claim on a module or a field rather than a type.
 
 ## Before building
 
-- Patent sweep: done for the Rust half (`docs/PATENT-SWEEP.md`, the COR-002 addendum).
 - Conformance fixtures `conformance/COR-002/{clean,defective}`; the clean one must hold a wrapped-sentence "invariant:" and a
   "scale-invariant" doc.
 

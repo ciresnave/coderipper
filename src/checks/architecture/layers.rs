@@ -22,9 +22,8 @@
 //!
 //! **Weak evidence by construction (V1, low confidence).** A single implementation may be a real boundary (a port that a second adapter
 //! will fill, a seam for tests written elsewhere), a forwarding type may be a deliberate facade or a place a policy will go. The check
-//! reports the shape and says so; it does not rank, change or offer a rewrite (patent watch, rows 64, 65 and 72 of
-//! `docs/PATENT-SWEEP.md`). Syntactic: a type is matched by name; an implementation made by a macro or a trait object built elsewhere is not
-//! seen.
+//! reports the shape and says so; it does not rank, change or offer a rewrite. Syntactic: a type is matched by name; an
+//! implementation made by a macro or a trait object built elsewhere is not seen.
 
 use super::api_budget::surface;
 use super::passthrough::{forwards_ident, strip};

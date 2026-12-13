@@ -61,7 +61,7 @@ candidates of group A, were then re-read against the lane briefs and the source.
 - **advisory-only:** `yes` when the catalog `default_severity` is info or low, or the `confidence_class` is low, or the family is EVO or AIH, or the row needs a
   model; otherwise `no` (medium or higher with at least medium confidence, so it could block under `--deny`). New rules still ship opt-in or Low until measured
   (lane README, step 4), whatever this column says.
-- **patent-sweep risk:** `unswept, guess: ...` unless `docs/PATENT-SWEEP.md` already covers the mechanism, in which case the idea or hit number is given. Swept ideas
+- **patent-sweep risk:** `unswept, guess: ...` unless a sweep already covers the mechanism. Swept ideas
   that touch this list: 1, 2, 40 (reachability by compiler diagnostics: RDB-006), 19 (CON-006 lock guards: CON-002), 29 (ARC-003 declared-name counting: EFX-001),
   41 (ARC-008 single-implementation traits: EXT-007), 37 (MOD-010: TYP-003, COR-002), 12 (version gate: API-003) and hits 6 (Sonatype: AIH-002, SUP-007, SUP-012),
   42 to 51 (dependency rules: ARC-004/005 watch, DOC-004, WSP-002), 73 (Fujitsu, active: RDB-006). **A guess is not a clearance:** every `unswept` row needs
@@ -86,7 +86,7 @@ policy, not another repository; most are properties the tool either has or lacks
 | SEC-001 | No unsanitised taint flow to dangerous sinks | SEC | source only | `src/module/neutral/sec004.rs` | L | no | unswept, guess: high | high/medium | real taint flow needs dataflow or a delegated analyser |
 | COR-007 | No float equality; tolerances declared | COR | source only | `src/module/neutral/ops012.rs` | S | no | unswept, guess: low | medium/high | Rust: == or != with a float literal; no type inference, so recall is low |
 | TYP-006 | No unwrap or null assertions on production paths | TYP | source only | `src/module/neutral/ops012.rs` | S | no | unswept, guess: low | medium/high | Rust: unwrap() or expect() in non-test production code, except justified ones; clippy has unwrap_used; also the static core of ERR-003 |
-| EFX-001 | Components declared pure avoid effectful APIs | EFX | source only | `src/checks/architecture/volatile.rs` | M | no | unswept; same mechanism as idea 29 (ARC-003) with a deny-list of effect APIs, guess: low | medium/high | needs components tagged pure |
+| EFX-001 | Components declared pure avoid effectful APIs | EFX | source only | `src/checks/architecture/volatile.rs` | M | no | unswept; same mechanism as ARC-003 with a deny-list of effect APIs, guess: low | medium/high | needs components tagged pure |
 | ERR-009 | Errors and logs leak no sensitive data | ERR | source only | `src/module/neutral/sec004.rs` | M | yes | unswept, guess: low | high/low | proxy: log or format macro arguments named password, token, secret, key; high severity, low confidence; twin of SEC-008 |
 | EXT-001 | Exhaustive matching on closed variant sets | EXT | source only | `src/module/neutral/sec004.rs` | M | no | unswept, guess: low | medium/high | Rust: a wildcard arm in a match over a project enum defined in another module; syntactic only (enum identity by path) |
 | SUP-003 | Dependency licences satisfy policy | SUP | source only | `src/module/delegate/osv.rs` | M | no | unswept, guess: low | medium/high | dependency licences vs policy; cargo metadata or cargo-deny as a delegated tool; the repo-own `SUP-016` check is different |
@@ -116,7 +116,7 @@ policy, not another repository; most are properties the tool either has or lacks
 | PRF-005 | Caches and collections lacking growth bounds | PRF | source only | `src/checks/architecture/owns_data.rs` | M | yes | unswept, guess: low | medium/low | a static or field named cache with no eviction; collections fed by input with no bound; low confidence |
 | RDB-001 | Code matches the project formatter | RDB | source only | `src/module/delegate/semver.rs` | M | yes | unswept, guess: low | low/high | delegated formatter (rustfmt --check, prettier): a new tools.lock row; the delegated-tool framework is idea 5 |
 | RDB-002 | Identifiers follow language naming conventions | RDB | source only | `src/checks/unused_parameters/mod.rs` | M | yes | unswept, guess: low | low/high | Rust: the compiler lints non_snake_case and friends read by the rewriter route; other languages by regex |
-| RDB-006 | No dead code, unused imports or unused private items | RDB | source only | `src/checks/unused_parameters/mod.rs` | M | yes | swept in part: ideas 1, 2, 40 and hit 73 (Fujitsu, active, claims read); guess: medium | low/high | built in part by reachability and unused-parameters; remaining: unused imports, locals, private items (compiler lints) |
+| RDB-006 | No dead code, unused imports or unused private items | RDB | source only | `src/checks/unused_parameters/mod.rs` | M | yes | swept in part; guess: medium | low/high | built in part by reachability and unused-parameters; remaining: unused imports, locals, private items (compiler lints) |
 | SUP-013 | Only audited versions in sensitive tiers | SUP | source only | `src/checks/version_consistency/mod.rs` | M | yes | unswept, guess: low | medium/low | cargo-vet style audit records for dependencies in sensitive tiers; needs a tier declaration |
 | TST-009 | Risky modules have fuzz or property targets | TST | source only | `src/module/neutral/sec004.rs` | M | yes | unswept, guess: low | medium/low | proxy: modules parsing input with no proptest or fuzz target; low confidence |
 | ERR-005 | Cross-boundary errors keep context and cause | ERR | source only | `src/checks/architecture/modgraph.rs` | L | yes | unswept, guess: low | medium/low | proxy: bare ? or From pass-through across a declared boundary; needs components |
@@ -177,7 +177,7 @@ policy, not another repository; most are properties the tool either has or lacks
 
 | id | title | family | input needed | closest check to copy | size | advisory-only | patent-sweep risk | severity/confidence | note |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| AIH-002 | Referenced APIs and new packages really exist | AIH | network | `src/checks/dependency_freshness/mod.rs` | M | yes | unswept, guess: medium; nearest read: hit 6 (Sonatype) | high/high | registry lookup; overlaps SUP-012 |
+| AIH-002 | Referenced APIs and new packages really exist | AIH | network | `src/checks/dependency_freshness/mod.rs` | M | yes | unswept, guess: medium | high/high | registry lookup; overlaps SUP-012 |
 | SUP-012 | New package names screened for squatting | SUP | network | `src/checks/dependency_freshness/mod.rs` | M | yes | unswept, guess: medium | high/low | registry age, popularity and typo distance for added names; nearest: hit 6 |
 | API-003 | Version number matches kind of change | API | history | `src/module/delegate/semver.rs` | M | no | unswept, guess: medium | medium/medium | needs the semver verdict API-001 already obtains plus the bump since the merge-base; nearest: idea 12 (version gate) |
 | SUP-010 | Signed artifacts with build provenance | SUP | network | `src/module/neutral/ci_security.rs` | M | yes | unswept, guess: low | medium/low | verify signatures and provenance on published releases |
@@ -275,7 +275,7 @@ package, and keep the patent-dense families (history, clone, taint) for after th
 
 **Package F: Rust concurrency (CON-002, CON-003, CON-004 + REL-003).** CON-002 (a guard held across `.await`) is the only high/high rule that needs only source and one
 walker; CON-003 (blocking calls in async code) and CON-004/REL-003 (unbounded channels) are the same walk over async functions and `spawn`/`channel` calls. Copy
-`src/module/neutral/lock_order.rs` (guard naming, `syn` visiting; idea 19 already swept the neighbouring mechanism) and `src/module/neutral/sec004.rs` (call-argument
+`src/module/neutral/lock_order.rs` (guard naming, `syn` visiting) and `src/module/neutral/sec004.rs` (call-argument
 shape). Size: CON-002 M, CON-003 M, CON-004 S (REL-003 claimed by the same check). Expect false positives from guards that look held but are dropped before the await
 (the compiler, not `syn`, knows), so measure first and ship CON-002 as Medium until the sample is read.
 
