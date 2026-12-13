@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
-//! ERR-005: an error's cause is dropped when it is rewrapped (the Rust, syntactic half; **opt-in**).
+//! ERR-005: an error's cause is dropped when it is rewrapped (syntactic, Rust and TypeScript; **opt-in**).
 //!
-//! **What this judges:** every tracked `.rs` file that is production source (outside vendored trees, development tooling, test
+//! **TypeScript:** see `err005/typescript.rs`.
+//!
+//! **What this judges in Rust:** every tracked `.rs` file that is production source (outside vendored trees, development tooling, test
 //! directories and `build.rs`; items under `#[cfg(test)]` or `#[test]` are skipped) is parsed with `syn`. A call
 //! `.map_err(|_| ..)`, or one whose closure parameter begins with `_`, is a site: the closure cannot use the original error, so
 //! the new error cannot carry it as its cause. One **Low** finding at low confidence per site.
@@ -11,11 +13,15 @@
 //!
 //! **Why opt-in:** it fires widely; the corpus counts are in `docs/superpowers/plans/2026-12-10-err005-dropped-cause.md`.
 //!
-//! **What it cannot see:** another language; whether the new message says what was being attempted; a `match` arm
+//! **What it cannot see:** Python and other languages; whether the new message says what was being attempted; a `match` arm
 //! `Err(_) => Err(..)`; `.ok().ok_or(..)`; a closure that binds the error under an ordinary name and ignores it; macro bodies;
 //! whether the two sides are in different components. A file `syn` cannot parse is counted in a note, never read as clean.
 
+mod typescript;
+
+use super::efx003::is_dev_path;
 use super::rust_src::{comment_beside, is_test_item, line_of, production_files, MAX_BYTES};
+use super::ts_source::is_source;
 use super::{RepoView, Verdict};
 use crate::finding::{Confidence, Finding, Location, Severity};
 use syn::visit::Visit;
@@ -119,17 +125,39 @@ impl<'ast> Visit<'ast> for Scan<'_> {
     }
 }
 
+fn finding(view: &RepoView, path: &str, line: u32, what: String, control: String) -> Finding {
+    Finding::new(
+        ID,
+        Severity::Low,
+        Confidence::Low,
+        view.name(),
+        format!("{path}:{line}: {what}"),
+        "Keep the original error as the cause of the new one, or write a comment on that line or the line above that says why it has nothing worth keeping.",
+    )
+    .location(Location::new(path, Some(line)))
+    .subject(view.name())
+    .positive_control(control)
+}
+
 pub(super) fn judge(view: &RepoView) -> Verdict {
-    let files = production_files(view);
-    if files.is_empty() {
+    let rust = production_files(view);
+    let ts: Vec<String> = view
+        .paths()
+        .iter()
+        .filter(|p| is_source(p) && !is_dev_path(p))
+        .cloned()
+        .collect();
+    if rust.is_empty() && ts.is_empty() {
         return Verdict::NotApplicable(
-            "the repository tracks no Rust source outside tests, tooling and vendored trees".into(),
+            "the repository tracks no Rust or TypeScript source outside tests, tooling and vendored trees"
+                .into(),
         );
     }
-    let mut sites: Vec<(String, u32, String)> = Vec::new();
+    let mut out: Vec<Finding> = Vec::new();
     let mut unparsed: Vec<&str> = Vec::new();
+    let mut sites: Vec<(&str, u32, String)> = Vec::new();
     let mut parsed = 0usize;
-    for path in &files {
+    for path in &rust {
         let Some(text) = view.read(path) else {
             unparsed.push(path);
             continue;
@@ -148,33 +176,47 @@ pub(super) fn judge(view: &RepoView) -> Verdict {
             hits: Vec::new(),
         };
         scan.visit_file(&file);
-        sites.extend(scan.hits.into_iter().map(|(l, n)| (path.clone(), l, n)));
+        sites.extend(scan.hits.into_iter().map(|(l, n)| (path.as_str(), l, n)));
     }
     sites.sort();
-    let total = files.len();
-    let out: Vec<Finding> = sites
-        .into_iter()
-        .map(|(path, line, name)| {
-            Finding::new(
-                ID,
-                Severity::Low,
-                Confidence::Low,
-                view.name(),
-                format!("{path}:{line}: `map_err(|{name}| ..)` drops the original error, so the new one cannot carry its cause"),
-                "Bind the error and keep it as the source of the new one, or write a comment on that line or the line above that says why it has nothing worth keeping.",
-            )
-            .location(Location::new(path.as_str(), Some(line)))
-            .subject(view.name())
-            .positive_control(format!(
-                "{total} production Rust file(s) tracked, {parsed} of them parsed for `map_err`; this site is at {path}:{line}"
-            ))
-        })
-        .collect();
+    let total = rust.len();
+    for (path, line, name) in sites {
+        out.push(finding(
+            view,
+            path,
+            line,
+            format!("`map_err(|{name}| ..)` drops the original error, so the new one cannot carry its cause"),
+            format!("{total} production Rust file(s) tracked, {parsed} of them parsed for `map_err`; this site is at {path}:{line}"),
+        ));
+    }
+    let total = ts.len();
+    for path in &ts {
+        let Some(text) = view.read(path) else {
+            unparsed.push(path);
+            continue;
+        };
+        if text.len() > MAX_BYTES || !text.contains("catch") {
+            continue;
+        }
+        let Some(found) = typescript::read(path, &text) else {
+            unparsed.push(path);
+            continue;
+        };
+        for site in found {
+            out.push(finding(
+                view,
+                path,
+                site.line,
+                format!("`throw new {}(..)` in a `catch` carries nothing of the caught error", site.class),
+                format!("{total} production TypeScript file(s) tracked; {path} was parsed and this `throw` is inside a `catch` of it"),
+            ));
+        }
+    }
     if unparsed.is_empty() {
         Verdict::Findings(out)
     } else {
         let note = format!(
-            "{} Rust file(s) could not be parsed and were not read: {}",
+            "{} source file(s) could not be parsed and were not read: {}",
             unparsed.len(),
             unparsed
                 .iter()
@@ -190,6 +232,40 @@ pub(super) fn judge(view: &RepoView) -> Verdict {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_typescript_rewrap_that_drops_the_caught_error_is_found() {
+        let src = "\
+try { a() } catch (e) { throw new ConfigError('bad') }
+try { a() } catch { throw new Error('bad') }
+try { a() } catch (e) { if (x) { throw new errors.HttpException(500) } }
+try { a() } catch (e) { throw new Error('bad', { cause: e }) }
+try { a() } catch (e) { throw new Error(`bad ${e.message}`) }
+try { a() } catch (e) { const why = String(e); throw new Error(why) }
+try { a() } catch ({ message }) { throw new Error(message) }
+try { a() } catch (e) { throw e }
+try { a() } catch (e) { throw new Response('no') }
+try { a() } catch (e) { later(() => { throw new Error('other') }) }
+try { a() } catch (e) {
+  // the parser's error is empty
+  throw new Error('bad')
+}
+function f() { throw new Error('no catch') }
+try { u = new URL(s) } catch { throw new Error('not a URL') }
+try { await get(new URL(s)) } catch { throw new Error('unreachable') }
+";
+        match judge(&RepoView::from_files(&[("src/a.ts", src)])) {
+            Verdict::Findings(f) => {
+                let got: Vec<u32> = f
+                    .iter()
+                    .filter_map(|x| x.location.as_ref().and_then(|l| l.line))
+                    .collect();
+                assert_eq!(got, vec![1, 2, 3, 17], "{f:?}");
+                f[0].clone().validate().unwrap();
+            }
+            _ => panic!("expected findings"),
+        }
+    }
 
     fn lines(src: &str) -> Vec<u32> {
         match judge(&RepoView::from_files(&[("src/lib.rs", src)])) {

@@ -4,3 +4,8 @@
 rule = "ERR-005"
 file = "src/main.rs"
 line = 2
+
+[[expect]]
+rule = "ERR-005"
+file = "src/load.ts"
+line = 5

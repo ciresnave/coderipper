@@ -1,6 +1,6 @@
 # Design note: the next TypeScript rules, and the PRF-004 marker
 
-> Proposal; PRF-004 is built (Rust and TypeScript), the rest is not. Written by the coderipper lane at `origin/main` 1cd58cab, 2026-12-13 (ROADMAP items 8, 11 and 12).
+> Proposal; PRF-004 and ERR-005 are built (Rust and TypeScript), the rest is not. Written by the coderipper lane at `origin/main` 1cd58cab, 2026-12-13 (ROADMAP items 8, 11 and 12).
 
 ## Where TypeScript stands
 
@@ -39,6 +39,10 @@ Low severity, Low confidence, opt-in, one finding per `throw`.
 **Against the triage table:** `docs/superpowers/triage/cells.tsv` assigns this cell to ESLint `preserve-caught-error`. That needs ESLint installed,
 new enough, and reading the project's configuration. The syntactic site above is small, so this note recommends native. ESLint's rule also
 counts an error that only uses `e.message` as dropped; this design does not, which is the looser side.
+
+**Measured at build, 2026-12-13** (three of our TypeScript repositories at their checkouts' `HEAD`; one reader, the lane that built it):
+17 sites, of which 11 lose a cause worth keeping (65%, under the bar). Three of the other six were a failed `new URL(..)`, which the check
+now ignores: 14 sites, 11 worth keeping (79%). The other three throw after testing what was caught. It stays opt-in.
 
 ## ERR-002: a catch-all handler sits only at a boundary
 
