@@ -1,0 +1,6 @@
+# The seeded defect: a regex compiled on every pass of a loop (line 5).
+
+[[expect]]
+rule = "PRF-009"
+file = "src/lib.rs"
+line = 5

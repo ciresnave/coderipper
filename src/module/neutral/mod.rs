@@ -57,9 +57,12 @@ mod ops010;
 mod ops012;
 mod patent_index;
 mod patent_sweep;
+mod perf;
 mod prf003;
 mod prf005;
 mod prf006;
+mod prf020;
+pub(crate) use prf006::has_benchmark;
 mod rdb002;
 mod rdb003;
 mod rdb004;
@@ -352,6 +355,22 @@ const RULES: &[Rule] = &[
     Rule {
         id: "PRF-006",
         judge: prf006::judge,
+    },
+    Rule {
+        id: "PRF-009",
+        judge: perf::prf009,
+    },
+    Rule {
+        id: "PRF-015",
+        judge: perf::prf015,
+    },
+    Rule {
+        id: "PRF-019",
+        judge: perf::prf019,
+    },
+    Rule {
+        id: "PRF-020",
+        judge: prf020::judge,
     },
     Rule {
         id: "RDB-004",
@@ -926,6 +945,10 @@ const READS_ONLY: &[(&str, &[&str])] = &[
     ("TYP-006", &["rust"]),
     ("PRF-003", &["rust"]),
     ("PRF-005", &["rust"]),
+    ("PRF-009", &["rust"]),
+    ("PRF-015", &["rust"]),
+    ("PRF-019", &["rust"]),
+    ("PRF-020", &["rust"]),
     ("RDB-004", &["rust"]),
     ("RDB-007", &["rust"]),
     ("TST-003", &["rust"]),
@@ -1022,6 +1045,10 @@ const PROVEN: &[&str] = &[
     "PRF-003",
     "PRF-005",
     "PRF-006",
+    "PRF-009",
+    "PRF-015",
+    "PRF-019",
+    "PRF-020",
     "RDB-004",
     "RDB-007",
     "TST-003",

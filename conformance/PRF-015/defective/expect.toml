@@ -1,0 +1,6 @@
+# The seeded defect: a vector collected only to be iterated (line 3).
+
+[[expect]]
+rule = "PRF-015"
+file = "src/lib.rs"
+line = 3

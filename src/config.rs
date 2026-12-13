@@ -37,7 +37,7 @@ const SYSTEM_FILE_NAME: &str = "coderipper.toml";
 /// What a repository's own file may set. Everything else is skipped with a warning. Adding a key here is a deliberate act and a
 /// CHANGELOG line: a key wrongly added cannot be taken back.
 pub(crate) const REPOSITORY_MAY_SET: &str =
-    "[[allow]], [[tracks]], [[internal_library]], [[sibling_repository]], [[interface]], [[skip_member]], [[cli_waiver]], [buf], [reachability], [architecture], [sup016] and profile";
+    "[[allow]], [[tracks]], [[internal_library]], [[sibling_repository]], [[interface]], [[skip_member]], [[cli_waiver]], [buf], [reachability], [architecture], [sup016], [perf] and profile";
 
 /// How findings are written to stdout (`--message-format`, and the key of the same name).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
@@ -138,6 +138,9 @@ pub(crate) struct ConfigFile {
     /// `[sup016]`: the opt-in per-file licence gate of `SUP-016` (see [`Sup016Settings`]).
     #[serde(default)]
     pub sup016: Option<Sup016Settings>,
+    /// `[perf]`: what the performance rules are told about the repository (see [`PerfSettings`]).
+    #[serde(default)]
+    pub perf: Option<PerfSettings>,
     /// `[arc009]`: the base revision and the budget of `ARC-009`, architectural drift (see [`Arc009Settings`]).
     #[serde(default)]
     pub arc009: Option<Arc009Settings>,
@@ -392,6 +395,22 @@ pub(crate) struct Sup016Settings {
 pub(crate) fn sup016_settings(text: &str) -> Result<Option<Sup016Settings>, String> {
     ConfigFile::parse(text, Path::new(FILE_NAME))
         .map(|f| f.sup016)
+        .map_err(|e| e.to_string())
+}
+
+/// `[perf]`: read from the repository's own file only.
+#[derive(Debug, Default, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct PerfSettings {
+    /// Benchmarks kept outside the package whose code they measure, each as `"<package name>: <tracked path>"` (`PRF-020`).
+    #[serde(default)]
+    pub benchmarks: Vec<String>,
+}
+
+/// The `[perf]` table of a `.coderipper.toml` text: `Ok(None)` when there is none, an error message when the file does not parse.
+pub(crate) fn perf_settings(text: &str) -> Result<Option<PerfSettings>, String> {
+    ConfigFile::parse(text, Path::new(FILE_NAME))
+        .map(|f| f.perf)
         .map_err(|e| e.to_string())
 }
 

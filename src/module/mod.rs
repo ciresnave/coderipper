@@ -21,6 +21,7 @@ use std::collections::{HashMap, HashSet};
 pub use composite::Composite;
 pub use delegate::{delegated_rule_ids, DelegatedModule};
 pub use external::ExternalModule;
+pub(crate) use neutral::has_benchmark;
 pub use neutral::{
     opt_in_rule_ids as neutral_opt_in_rule_ids, rule_ids as neutral_rule_ids, NeutralModule,
 };

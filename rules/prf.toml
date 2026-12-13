@@ -196,3 +196,103 @@ lifecycle = "experimental"
 [rule.applicability]
 languages = ["any"]
 scopes = ["first_party"]
+
+[[rule]]
+id = "PRF-009"
+title = "Regular expressions are compiled outside loops"
+domain = "PRF"
+statement = "A regular expression is compiled once, not on every pass of a loop."
+rationale = "Compiling a pattern costs far more than matching it, and the pattern rarely changes between passes."
+evidence_tiers = ["V1"]
+evidence_strength = "E"
+contested = false
+scope = "project"
+network = "local"
+unit = "package"
+executes_project_code = false
+default_severity = "low"
+confidence_class = "medium"
+kb_refs = []
+remediation = "Compile the pattern once, before the loop or in a lazy static."
+related = ["PRF-003"]
+checked_today = "Rust only (the catalog says any language; the others are not read), default on, advisory: tracked production .rs files (outside vendored, fixture and development directories, tests, benches, examples, tools, build.rs, tests.rs-style files and files over 2 MiB), parsed with syn, items under cfg(test) and test functions skipped, macro bodies not read. Regex::new or RegexSet::new in the body of a for, while or loop, or in a closure written there. Not reported: a call whose argument names a variable of an enclosing for pattern, and the closures of get_or_init, get_or_insert_with, or_insert_with and LazyLock::new. One Low finding per file at the first site, with the count. An [[allow]] must name a benchmark link or path in its reason. Not judged: RegexBuilder, a loop written as an iterator adaptor, a call reached from a loop through a function."
+lifecycle = "experimental"
+
+[rule.applicability]
+languages = ["any"]
+scopes = ["first_party"]
+
+[[rule]]
+id = "PRF-015"
+title = "A collection is not built only to be iterated"
+domain = "PRF"
+statement = "An iterator is not collected into a vector that is iterated at once and dropped."
+rationale = "The intermediate vector costs an allocation and hides that the work is one pass."
+evidence_tiers = ["V1"]
+evidence_strength = "E"
+contested = false
+scope = "project"
+network = "local"
+unit = "package"
+executes_project_code = false
+default_severity = "low"
+confidence_class = "medium"
+kb_refs = []
+remediation = "Keep the iterator chain."
+related = ["PRF-003"]
+checked_today = "Rust only (the catalog says any language; the others are not read), default on, advisory: tracked production .rs files (outside vendored, fixture and development directories, tests, benches, examples, tools, build.rs, tests.rs-style files and files over 2 MiB), parsed with syn, items under cfg(test) and test functions skipped, macro bodies not read. collect::<Vec<..>>() directly followed by iter() or into_iter(). Not reported: a collect into another type (a set deduplicates), a collect with no turbofish, and a following rev(). One Low finding per file at the first site, with the count. An [[allow]] must name a benchmark link or path in its reason. Not judged: a collect bound to a variable that is iterated later."
+lifecycle = "experimental"
+
+[rule.applicability]
+languages = ["any"]
+scopes = ["first_party"]
+
+[[rule]]
+id = "PRF-019"
+title = "repr(C) structs do not waste padding"
+domain = "PRF"
+statement = "A repr(C) struct of primitive fields is not much larger than its best field order."
+rationale = "Padding wastes cache and memory in every instance, and reordering the fields removes it."
+evidence_tiers = ["V1"]
+evidence_strength = "E"
+contested = false
+scope = "project"
+network = "local"
+unit = "package"
+executes_project_code = false
+default_severity = "low"
+confidence_class = "medium"
+kb_refs = []
+remediation = "Order the fields from the largest alignment to the smallest, when this repository owns the layout."
+related = ["PRF-003"]
+checked_today = "Rust only (the catalog says any language; the others are not read), default on, advisory: tracked production .rs files (outside vendored, fixture and development directories, tests, benches, examples, tools, build.rs, tests.rs-style files and files over 2 MiB), parsed with syn, items under cfg(test) and test functions skipped, macro bodies not read. A #[repr(C)] struct, without packed or align, whose fields are all primitives and whose C layout on a 64-bit target is at least 25% larger than the same fields in the best order. One Low finding per struct. A layout dictated by another side is waived with an [[allow]] that says so. Not judged: fields of other types, arrays, pointers, 32-bit targets."
+lifecycle = "experimental"
+
+[rule.applicability]
+languages = ["any"]
+scopes = ["first_party"]
+
+[[rule]]
+id = "PRF-020"
+title = "Performance claims have a benchmark"
+domain = "PRF"
+statement = "Code written for speed sits in a package that has a benchmark."
+rationale = "A form chosen for speed and never measured costs clarity or safety for a gain nobody has seen."
+evidence_tiers = ["V1"]
+evidence_strength = "E"
+contested = false
+scope = "project"
+network = "local"
+unit = "package"
+executes_project_code = false
+default_severity = "low"
+confidence_class = "medium"
+kb_refs = []
+remediation = "Add a benchmark that covers the code, declare one elsewhere, or remove the speed-motivated form."
+related = ["PRF-006", "PRF-001"]
+checked_today = "Rust only (the catalog says any language; the others are not read), default on, advisory: tracked production .rs files (outside vendored, fixture and development directories, tests, benches, examples, tools, build.rs, tests.rs-style files and files over 2 MiB), parsed with syn when they can hold a claim, items under cfg(test) and test functions skipped. A claim is #[inline(always)] on a function, a call of get_unchecked, get_unchecked_mut, unwrap_unchecked, from_utf8_unchecked or from_utf8_unchecked_mut, or an unsafe block or function with a plain comment on its line or the line above that says for speed or for performance. The claim belongs to the nearest Cargo.toml with a [package]. That package has a benchmark when it tracks a file under benches/, has a [[bench]] table, depends on criterion or divan, has a source that uses #[bench], criterion or divan, or is named by a [perf] benchmarks entry (package name, colon, tracked path) of the repository's .coderipper.toml. A claim in a package with none is one Low finding per file at the first claim, with the count; an entry that does not resolve to a tracked path is a finding. An [[allow]] for this rule must name a link or a benchmark path in its reason. Not judged: claims inside macro bodies, speed-motivated code of other shapes, a benchmark in a form not listed and not declared, whether a benchmark measures the claimed code, other languages."
+lifecycle = "experimental"
+
+[rule.applicability]
+languages = ["any"]
+scopes = ["first_party"]

@@ -1,0 +1,6 @@
+# The seeded defect: a padded repr(C) struct (line 3).
+
+[[expect]]
+rule = "PRF-019"
+file = "src/lib.rs"
+line = 3

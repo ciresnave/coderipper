@@ -37,7 +37,7 @@ fn body(comment: &str) -> &str {
 }
 
 /// Whether comment text holds a benchmark reference.
-fn has_benchmark(text: &str) -> bool {
+pub(crate) fn has_benchmark(text: &str) -> bool {
     if text.contains("http://") || text.contains("https://") || text.contains("bench::") {
         return true;
     }
