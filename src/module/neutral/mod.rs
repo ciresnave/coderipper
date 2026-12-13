@@ -108,6 +108,7 @@ mod variants;
 mod version_changelog;
 mod wsp001;
 mod wsp003;
+mod wsp008;
 
 use super::{
     Capabilities, ErrorKind, Event, Hello, Module, ModuleOutput, ModuleSummary, Request, RuleClaim,
@@ -170,6 +171,10 @@ const RULES: &[Rule] = &[
     Rule {
         id: "WSP-003",
         judge: wsp003::judge,
+    },
+    Rule {
+        id: "WSP-008",
+        judge: wsp008::judge,
     },
     Rule {
         id: "GOV-010",
@@ -1002,6 +1007,7 @@ const READS_ONLY: &[(&str, &[&str])] = &[
     ("COR-012", &["rust"]),
     ("TST-004", &["rust"]),
     ("WSP-003", &["rust"]),
+    ("WSP-008", &["rust"]),
 ];
 
 const PROVEN: &[&str] = &[
@@ -1014,6 +1020,7 @@ const PROVEN: &[&str] = &[
     "DOC-009",
     "WSP-001",
     "WSP-003",
+    "WSP-008",
     "GOV-010",
     "test-artifact-path",
     "architecture-ratchet",

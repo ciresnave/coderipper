@@ -247,6 +247,7 @@ kb_refs = []
 remediation = "Align the repository with the shared configuration or template, or document the intended difference as a waiver."
 related = ["WSP-005"]
 lifecycle = "experimental"
+checked_today = "Rust only, against each [[sibling_repository]] of .coderipper.toml, both at HEAD: rust-version, the settings of rustfmt.toml, the lint levels of the root Cargo.toml and the channel of rust-toolchain.toml; one Low finding per item and sibling that differs, naming both values, and an entry that cannot be judged is a finding. Not applicable with no entry or no root Cargo.toml; a sibling without one is noted and not compared. Not judged: CI templates, lints set in source attributes, manifests below the root, which side is right."
 
 [rule.applicability]
 languages = ["any"]

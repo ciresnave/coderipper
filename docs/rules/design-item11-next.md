@@ -1,6 +1,6 @@
 # Design note: the next Rust mechanical rules of item 11 (WSP-008, SUP-003, RDB-001)
 
-> Proposal, nothing built. Written by the coderipper lane at `origin/main` 1cd58cab, 2026-12-13. `REMAINING.md` marks all three `unswept`:
+> Proposal; WSP-008 is built. Written by the coderipper lane at `origin/main` 1cd58cab, 2026-12-13. `REMAINING.md` marks all three `unswept`:
 > each needs a sweep before it is built, recorded privately.
 
 ## WSP-008: repositories agree on their conventions
@@ -14,7 +14,7 @@ committed `HEAD`, so no new key and no disk walk.
 | item | read from |
 | :--- | :--- |
 | minimum Rust | `rust-version` in the root `Cargo.toml` (`[package]` or `[workspace.package]`) |
-| formatter settings | the keys of `rustfmt.toml` / `.rustfmt.toml`; a missing file is the empty set |
+| formatter settings | the keys and values of `rustfmt.toml` / `.rustfmt.toml`; a missing file is the empty set |
 | lint strictness | the `[lints]` / `[workspace.lints]` tables, lint name to level |
 | pinned toolchain | `channel` of `rust-toolchain.toml` |
 

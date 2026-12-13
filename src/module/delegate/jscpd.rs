@@ -12,7 +12,7 @@
 //! An entry that cannot be judged (no repository there, no source file in it) is a finding, never a pass.
 
 use super::{resolve, run_tool, tracked_listing, Resolved, Verdict};
-use crate::config::{SiblingRepository, FILE_NAME};
+use crate::config::{sibling_root, SiblingRepository, FILE_NAME};
 use crate::finding::{Confidence, Finding, Location, Severity};
 use crate::module::{ErrorKind, Request};
 use crate::tools::ToolEnv;
@@ -185,19 +185,6 @@ fn unusable(project: &str, checkout: &str, why: &str) -> Finding {
     )
     .location(Location::new(FILE_NAME, None))
     .subject(checkout)
-}
-
-/// The sibling's directory, when it is the root of another repository.
-fn sibling_root(root: &Path, checkout: &str) -> Result<std::path::PathBuf, String> {
-    let dir = root.join(checkout);
-    // without its own `.git`, git would walk up and list an enclosing repository
-    if !dir.join(".git").exists() {
-        return Err("it is not the root of a git checkout".into());
-    }
-    match (dir.canonicalize(), root.canonicalize()) {
-        (Ok(a), Ok(b)) if a == b => Err("it is this repository".into()),
-        _ => Ok(dir),
-    }
 }
 
 fn arguments(out: &Path, work: &Path) -> Vec<OsString> {
