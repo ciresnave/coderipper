@@ -4,3 +4,8 @@
 rule = "ERR-002"
 file = "src/lib.rs"
 line = 2
+
+[[expect]]
+rule = "ERR-002"
+file = "src/parse.ts"
+line = 5

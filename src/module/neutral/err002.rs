@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
-//! ERR-002: a catch-all handler sits only at a boundary.
+//! ERR-002: a catch-all handler sits only at a boundary (Rust and TypeScript).
+//!
+//! **TypeScript:** see `err002/typescript.rs`.
 //!
 //! **What this judges (Rust, from the source alone):** every tracked `.rs` file of a package (outside vendored directories, tests,
 //! examples, tools and `build.rs`, and outside `#[cfg(test)]` items) is parsed with `syn`. The one handler Rust has that catches every
@@ -15,7 +17,12 @@
 //! boundary the project declares elsewhere, and whether the function is in fact the outermost one of its task. A file `syn` cannot
 //! parse is named in a note, never read as clean. Exception in 0.47.12: when it is the repository's only Rust file the run says `not applicable` and does not name it (fixed in 0.47.14).
 
+mod typescript;
+
+use super::efx003::is_dev_path;
 use super::rust_package::{load, unparsed_note};
+use super::rust_src::MAX_BYTES;
+use super::ts_source::is_source;
 use super::{RepoView, Verdict};
 use crate::checks::size_coupling::is_cfg_test;
 use crate::finding::{Confidence, Finding, Location, Severity};
@@ -59,8 +66,11 @@ const JUSTIFICATIONS: &[&str] = &[
 /// so `truncate` is not read as `run`.
 fn boundary_name(name: &str) -> bool {
     let n = name.to_lowercase();
-    n.split('_')
-        .any(|w| BOUNDARY_NAMES.contains(&w) || w == "extern")
+    n.split('_').any(is_boundary_word)
+}
+
+fn is_boundary_word(word: &str) -> bool {
+    BOUNDARY_NAMES.contains(&word) || word == "extern"
 }
 
 fn is_binary_path(path: &str) -> bool {
@@ -185,8 +195,13 @@ impl<'ast> Visit<'ast> for Walk<'_> {
 
 pub(super) fn judge(view: &RepoView) -> Verdict {
     let loaded = load(view);
-    if loaded.packages.is_empty() {
-        return super::rust_package::nothing_to_read(ID, &loaded, "the repository tracks no Rust package source outside tests, examples, tools and vendored trees");
+    let ts: Vec<&String> = view
+        .paths()
+        .iter()
+        .filter(|p| is_source(p) && !is_dev_path(p))
+        .collect();
+    if loaded.packages.is_empty() && ts.is_empty() {
+        return super::rust_package::nothing_to_read(ID, &loaded, "the repository tracks no Rust package or TypeScript source outside tests, examples, tools and vendored trees");
     }
     let mut findings = Vec::new();
     for p in &loaded.packages {
@@ -221,6 +236,41 @@ pub(super) fn judge(view: &RepoView) -> Verdict {
             }
         }
     }
+    let total = ts.len();
+    let mut unparsed_ts: Vec<&str> = Vec::new();
+    for path in ts {
+        let Some(text) = view.read(path) else {
+            unparsed_ts.push(path);
+            continue;
+        };
+        if text.len() > MAX_BYTES || !text.contains("catch") {
+            continue;
+        }
+        let Some(sites) = typescript::read(path, &text, is_boundary_word, JUSTIFICATIONS) else {
+            unparsed_ts.push(path);
+            continue;
+        };
+        for site in sites {
+            findings.push(
+                Finding::new(
+                    ID,
+                    Severity::Medium,
+                    Confidence::Low,
+                    view.name(),
+                    format!(
+                        "a `catch` in `{}` takes every error, neither narrows nor rethrows it, away from a boundary",
+                        site.function
+                    ),
+                    "Narrow what is handled (`instanceof`, an error code) and rethrow the rest, let the error reach the outermost function of the task, or say in a comment why this is that boundary.",
+                )
+                .location(Location::new(path.as_str(), Some(site.line)))
+                .subject(format!("{path}:{}", site.function))
+                .positive_control(format!(
+                    "{total} production TypeScript file(s) tracked; {path} was parsed and this `catch` is one of its clauses"
+                )),
+            );
+        }
+    }
     findings.sort_by(|a, b| {
         let key = |f: &Finding| {
             f.location
@@ -230,9 +280,23 @@ pub(super) fn judge(view: &RepoView) -> Verdict {
         };
         key(a).cmp(&key(b))
     });
-    match unparsed_note(ID, &loaded.unparsed) {
-        Some(note) => Verdict::Noted(findings, vec![note]),
-        None => Verdict::Findings(findings),
+    let mut notes: Vec<String> = unparsed_note(ID, &loaded.unparsed).into_iter().collect();
+    if !unparsed_ts.is_empty() {
+        notes.push(format!(
+            "{ID}: {} TypeScript file(s) could not be parsed and were not read: {}",
+            unparsed_ts.len(),
+            unparsed_ts
+                .iter()
+                .take(5)
+                .copied()
+                .collect::<Vec<_>>()
+                .join(", ")
+        ));
+    }
+    if notes.is_empty() {
+        Verdict::Findings(findings)
+    } else {
+        Verdict::Noted(findings, notes)
     }
 }
 
@@ -254,6 +318,41 @@ mod tests {
 
     fn found(src: &str) -> Vec<Finding> {
         found_in("src/lib.rs", src)
+    }
+
+    #[test]
+    fn a_typescript_catch_that_takes_everything_away_from_a_boundary_is_reported() {
+        let src = "\
+function load() { try { a() } catch (e) { log(e) } }
+const read = () => { try { a() } catch { return null } }
+function f() { try { a() } catch (e) { if (e instanceof X) { return 1 } } }
+function g() { try { a() } catch (e) { if ((e as any).code === 'ENOENT') { return 1 } } }
+function h() { try { a() } catch (e) { log(e); throw e } }
+function i() { try { a() } catch (e) { reject(e) } }
+function j() { try { a() } catch (e) {} }
+function handleRequest() { try { a() } catch (e) { log(e) } }
+export default { async fetch() { try { a() } catch (e) { log(e) } } }
+function k() {
+  try { a() } catch (e) {
+    // the outermost handler of the task
+    log(e)
+  }
+}
+function l() { try { a() } catch (e) { if (user.name === 'x') { log(e) } } }
+async function fetch() { try { a() } catch (e) { later(() => { throw e }) } }
+export const POST = async () => { try { a() } catch (e) { log(e) } }
+";
+        let found = match judge(&RepoView::from_files(&[("src/a.ts", src)])) {
+            Verdict::Findings(f) => f,
+            _ => panic!("expected findings"),
+        };
+        let got: Vec<u32> = found
+            .iter()
+            .filter_map(|x| x.location.as_ref().and_then(|l| l.line))
+            .collect();
+        assert_eq!(got, vec![1, 2, 16, 17], "{found:?}");
+        assert!(found[0].subject.as_deref().unwrap().ends_with(":load"));
+        found[0].clone().validate().unwrap();
     }
 
     #[test]
