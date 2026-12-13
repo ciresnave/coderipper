@@ -6,6 +6,10 @@ to crates.io on 2026-10-12** (the PM read `yanked=false` back); crates.io also l
 yanked (read from the registry API on 2026-10-14), though their entries below still say "proposed"; 0.3.0 - 0.6.2 were not published, and none of these is
 recorded here as tagged on GitHub: the earlier ones are the versions of `main` at each merge.
 
+## 0.48.28 - 2026-12-12 (proposed, CI)
+
+**The portfolio workflow installs 0.48.27** (from 0.48.21). Callers pick it up by moving their workflow SHA.
+
 ## 0.48.27 - 2026-12-12 (proposed, Additive: an opt-in rule reads a second language)
 
 **COR-002 now reads Python.** `coderipper check COR-002` reports a class whose docstring has an `Invariants:` section (or a paragraph
