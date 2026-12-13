@@ -6,6 +6,19 @@ to crates.io on 2026-10-12** (the PM read `yanked=false` back); crates.io also l
 yanked (read from the registry API on 2026-10-14), though their entries below still say "proposed"; 0.3.0 - 0.6.2 were not published, and none of these is
 recorded here as tagged on GitHub: the earlier ones are the versions of `main` at each merge.
 
+## 0.48.27 - 2026-12-12 (proposed, Additive: an opt-in rule reads a second language)
+
+**COR-002 now reads Python.** `coderipper check COR-002` reports a class whose docstring has an `Invariants:` section (or a paragraph
+that starts `Invariant:`) while its body has no `raise`, no `assert`, no pydantic or attrs validator decorator and no `validator=`
+argument. A file the grammar cannot parse is named in a note. This adds the `tree-sitter-python` dependency (MIT).
+
+**COR-002 now reads TypeScript.** `coderipper check COR-002` reports a class whose `/** .. */` comment has an `@invariant` tag (or an
+`Invariants:` section) while its body has no `throw`, no `assert(..)` or `invariant(..)` call and no schema `.parse(..)` call.
+A file the grammar cannot parse is named in a note.
+
+**WSP-013 no longer reports a repository that tracks no patent sweep record.** It is now not applicable there, so a public project can keep
+such records outside the repository. A tracked `docs/PATENT-SWEEP.md` is judged as before. The rule therefore no longer shows that a sweep was done.
+
 ## 0.48.26 - 2026-12-11 (proposed, Additive: a new opt-in rule)
 
 **COR-002 is built for Rust (opt-in).** It reports a `struct` or `enum` whose own doc comment claims an invariant (a `# Invariants`
