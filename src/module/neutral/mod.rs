@@ -70,6 +70,7 @@ mod rdb004;
 mod rdb007;
 mod rdb008;
 mod rel002;
+mod rel006;
 mod rel009;
 mod rust_package;
 mod rust_src;
@@ -441,6 +442,10 @@ const RULES: &[Rule] = &[
         judge: efx005::judge,
     },
     Rule {
+        id: "REL-006",
+        judge: rel006::judge,
+    },
+    Rule {
         id: "REL-009",
         judge: rel009::judge,
     },
@@ -574,7 +579,7 @@ pub fn opt_in_rule_ids() -> &'static [&'static str] {
         "EFX-007", "CON-010", "REL-009", "TYP-002", "EXT-004", "COR-006", "API-008", "CON-012",
         "RDB-003", "SUP-021", "COR-012", "DOC-003", "PRF-006", "MOD-007", "EFX-005", "RDB-002",
         "OPS-002", "TYP-004", "ERR-007", "OPS-007", "ERR-002", "REL-002", "ERR-003", "ERR-005",
-        "SEC-001", "COR-002", "SUP-019",
+        "SEC-001", "COR-002", "SUP-019", "REL-006",
     ]
 }
 
@@ -983,6 +988,7 @@ const READS_ONLY: &[(&str, &[&str])] = &[
     ("CON-011", &["rust"]),
     ("EFX-007", &["rust"]),
     ("EFX-005", &["rust", "typescript"]),
+    ("REL-006", &["rust", "typescript"]),
     ("REL-009", &["rust"]),
     ("TYP-001", &["rust"]),
     ("TYP-002", &["rust"]),
@@ -1102,6 +1108,7 @@ const PROVEN: &[&str] = &[
     "CON-011",
     "EFX-007",
     "EFX-005",
+    "REL-006",
     "REL-009",
     "TYP-001",
     "TYP-002",
@@ -1323,9 +1330,9 @@ version = \"0.1.0\"
             "CON-010", "CON-011", "CON-012", "COR-001", "COR-003", "COR-006", "COR-007", "COR-012",
             "EFX-002", "EFX-005", "EFX-007", "ERR-002", "ERR-004", "ERR-007", "ERR-009", "ERR-011",
             "EXT-001", "EXT-002", "EXT-003", "EXT-004", "EXT-007", "GOV-010", "OPS-002", "PRF-003",
-            "PRF-005", "RDB-002", "RDB-003", "RDB-004", "RDB-007", "REL-001", "REL-002", "REL-009",
-            "SEC-004", "SEC-005", "SEC-012", "TST-003", "TST-004", "TST-006", "TST-009", "TYP-001",
-            "TYP-002", "TYP-004", "TYP-005", "TYP-007",
+            "PRF-005", "RDB-002", "RDB-003", "RDB-004", "RDB-007", "REL-001", "REL-002", "REL-006",
+            "REL-009", "SEC-004", "SEC-005", "SEC-012", "TST-003", "TST-004", "TST-006", "TST-009",
+            "TYP-001", "TYP-002", "TYP-004", "TYP-005", "TYP-007",
         ];
         for id in EXPECTED {
             assert!(

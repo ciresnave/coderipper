@@ -118,6 +118,7 @@ kb_refs = []
 remediation = "Install a signal handler that stops accepting new work, waits for running tasks up to a limit, then exits; cover it with a test that sends the signal mid-request."
 related = ["REL-005", "CON-007"]
 lifecycle = "experimental"
+checked_today = "Rust (syn) and TypeScript (tree-sitter), from the source (opt-in; check REL-006): a server start (axum::serve, warp::serve(..).run, Server::builder or Server::bind chains ending in serve or serve_with_incoming; in TypeScript a .listen call whose first argument names a port) in a package (nearest Cargo.toml or package.json) whose source shows no shutdown mechanism (a signal handler or a graceful-shutdown call) is reported: Medium severity, Low confidence. Development, test and Rust benchmark-crate (*-bench) files are not read. Not judged: whether the handler drains, signals handled by another package, servers started by other libraries, Python."
 
 [rule.applicability]
 languages = ["any"]
