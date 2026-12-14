@@ -88,6 +88,9 @@ jobs:
         with:
           fetch-depth: 0
       - uses: dtolnay/rust-toolchain@686976e191b89faba57d3206551f0f330d8cb249 # stable
+      # SUP-003 runs cargo-deny offline, so every crate of the lockfile (all platforms) must already be downloaded
+      - name: cargo fetch
+        run: cargo fetch --locked
       - name: coderipper sweep --profile extended --all-features --deny info
         run: |
           code=0
