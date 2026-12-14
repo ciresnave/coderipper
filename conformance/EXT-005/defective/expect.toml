@@ -1,0 +1,11 @@
+# The seeded defects: a chain of four ancestors (Python) and a mutable protected field of an exported class (TypeScript).
+
+[[expect]]
+rule = "EXT-005"
+file = "shapes/base.py"
+line = 17
+
+[[expect]]
+rule = "EXT-005"
+file = "src/shapes.ts"
+line = 2

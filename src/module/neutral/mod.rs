@@ -40,6 +40,7 @@ mod ext001;
 mod ext002;
 mod ext003;
 mod ext004;
+mod ext005;
 mod ext007;
 mod global_state;
 mod licence;
@@ -470,6 +471,10 @@ const RULES: &[Rule] = &[
         judge: ext004::judge,
     },
     Rule {
+        id: "EXT-005",
+        judge: ext005::judge,
+    },
+    Rule {
         id: "CON-008",
         judge: deadline::judge_con008,
     },
@@ -579,7 +584,7 @@ pub fn opt_in_rule_ids() -> &'static [&'static str] {
         "EFX-007", "CON-010", "REL-009", "TYP-002", "EXT-004", "COR-006", "API-008", "CON-012",
         "RDB-003", "SUP-021", "COR-012", "DOC-003", "PRF-006", "MOD-007", "EFX-005", "RDB-002",
         "OPS-002", "TYP-004", "ERR-007", "OPS-007", "ERR-002", "REL-002", "ERR-003", "ERR-005",
-        "SEC-001", "COR-002", "SUP-019", "REL-006",
+        "SEC-001", "COR-002", "SUP-019", "REL-006", "EXT-005",
     ]
 }
 
@@ -996,6 +1001,7 @@ const READS_ONLY: &[(&str, &[&str])] = &[
     ("COR-006", &["rust"]),
     ("SEC-012", &["rust"]),
     ("EXT-004", &["rust"]),
+    ("EXT-005", &["typescript", "python"]),
     ("CON-008", &["rust"]),
     ("REL-001", &["rust"]),
     ("ERR-011", &["rust"]),
@@ -1115,6 +1121,7 @@ const PROVEN: &[&str] = &[
     "COR-006",
     "SEC-012",
     "EXT-004",
+    "EXT-005",
     "ERR-009",
     "SEC-008",
     "TST-004",
