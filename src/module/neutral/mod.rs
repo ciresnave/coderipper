@@ -51,6 +51,7 @@ mod licence_manifest;
 mod lint_suppression;
 mod lock_order;
 mod mod007;
+mod ops001;
 mod ops002;
 mod ops003;
 mod ops007;
@@ -166,6 +167,10 @@ const RULES: &[Rule] = &[
     Rule {
         id: "DOC-007",
         judge: doc007::judge,
+    },
+    Rule {
+        id: "OPS-001",
+        judge: ops001::judge,
     },
     Rule {
         id: "DOC-009",
@@ -589,7 +594,7 @@ pub fn opt_in_rule_ids() -> &'static [&'static str] {
         "EFX-007", "CON-010", "REL-009", "TYP-002", "EXT-004", "COR-006", "API-008", "CON-012",
         "RDB-003", "SUP-021", "COR-012", "DOC-003", "PRF-006", "MOD-007", "EFX-005", "RDB-002",
         "OPS-002", "TYP-004", "ERR-007", "OPS-007", "ERR-002", "REL-002", "ERR-003", "ERR-005",
-        "SEC-001", "COR-002", "SUP-019", "REL-006", "EXT-005", "DOC-007",
+        "SEC-001", "COR-002", "SUP-019", "REL-006", "EXT-005", "DOC-007", "OPS-001",
     ]
 }
 
@@ -1035,6 +1040,7 @@ const PROVEN: &[&str] = &[
     "DOC-003",
     "MOD-007",
     "DOC-007",
+    "OPS-001",
     "DOC-009",
     "WSP-001",
     "WSP-003",
