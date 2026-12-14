@@ -467,6 +467,18 @@ The repository cannot silence these rules: a committed `osv-scanner.toml` (its `
 not honoured (the project's own way to suppress a finding is the `.coderipper.toml` allowlist). A project osv-scanner finds no package
 sources in is reported as **not run**, not clean; a lockfile it cannot read is an error (exit 3), not a clean result.
 
+### Rule run by a tool: `SUP-003`
+
+`SUP-003` (dependency licences satisfy policy) is run by [cargo-deny](https://github.com/EmbarkStudios/cargo-deny) (MIT OR Apache-2.0, an external process, never linked): `cargo deny check licenses` against **your own** `deny.toml` (or `.deny.toml`, `.cargo/deny.toml`). Rust only.
+
+```sh
+coderipper tools install cargo-deny --install-tools     # once; or pass --install-tools to the run itself
+cargo fetch                                             # the crate sources must already be downloaded
+coderipper check SUP-003 --profile extended
+```
+
+It runs from a scratch directory with `--frozen`, so it fetches nothing and writes nothing in the project. With no policy file the rule is **not run**, never clean (a default policy of ours would be a licence decision made for your project); the same when `Cargo.lock` is missing or out of date, or a crate's sources are not downloaded. One **Medium** finding per rejected package and version, at `Cargo.lock`. The workspace's own packages are not dependencies and are not reported. `cargo` must be installed.
+
 ### Rule run by a tool, over the network: `DOC-010`
 
 `DOC-010` (documentation links resolve) is run by [lychee](https://github.com/lycheeverse/lychee) (Apache-2.0 OR MIT, an external process,
@@ -617,7 +629,7 @@ coderipper tools list                          # the ledger: version, licence, s
 coderipper tools install gitleaks --install-tools
 ```
 
-The lock pins gitleaks 8.30.1, osv-scanner 2.6.0, lychee 0.24.2, zizmor 1.30.1, buf 1.73.0, checkov 3.3.30, cargo-semver-checks 0.51.0 and squawk 2.70.0 for now (`tools list` shows them); each delegated rule adds its tool to the lock when it lands. A tool is installed from a checksummed single-file binary (or a `file://` copy, which
+The lock pins gitleaks 8.30.1, osv-scanner 2.6.0, lychee 0.24.2, zizmor 1.30.1, buf 1.73.0, checkov 3.3.30, cargo-semver-checks 0.51.0, squawk 2.70.0 and cargo-deny 0.20.2 for now (`tools list` shows them); each delegated rule adds its tool to the lock when it lands. A tool is installed from a checksummed single-file binary (or a `file://` copy, which
 is how an offline mirror works) or from a `.tar.gz` or `.zip` that holds it. For an archive the lock names the one `member` to take
 out and pins two hashes: the archive's and the member's. CodeRipper unpacks the archive itself, in memory, and refuses the **whole**
 archive (`archive_refused`) if any entry has a name that could leave the directory (`..`, an absolute path, a drive, a backslash) or is

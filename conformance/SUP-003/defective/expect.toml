@@ -1,0 +1,5 @@
+# The seeded defect: a dependency under GPL-3.0-only, in a project whose policy allows MIT alone.
+
+[[expect]]
+rule = "SUP-003"
+file = "Cargo.lock"

@@ -49,7 +49,7 @@ jobs:
       - name: cargo build
         run: cargo build --locked --all-targets
 
-      # The pinned tools the delegated_* tests install (buf, checkov, gitleaks, lychee, osv, semver, squawk, zizmor), kept between
+      # The pinned tools the delegated_* tests install (buf, cargo-deny, checkov, gitleaks, lychee, osv, semver, squawk, zizmor), kept between
       # runs so a GitHub releases outage does not fail a test that only needs a tool it already downloaded. The key is the lock, so a
       # changed pin is a miss; a damaged entry is not trusted either (the install hashes the file against the lock and fetches again).
       - name: Cache the pinned tools the delegated tests install

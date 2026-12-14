@@ -39,7 +39,8 @@ design if so. TypeScript and Python stay uncovered and the claim says Rust only.
 **Checked 2026-12-13 (cargo-deny 0.20.2):** it need not run in the project. From an empty directory, `cargo deny --format json --manifest-path
 <project>/Cargo.toml --config <deny.toml> --frozen check licenses` reports one JSON diagnostic per rejected crate and a summary line (on
 stderr), exit 4, and leaves the project unchanged. `--frozen` needs the registry sources already present; without them the result is a gap,
-never clean. Next: a sweep, then the `tools.lock` row.
+never clean. **Built 2026-12-13** (`src/module/delegate/cargo_deny.rs`), sweep recorded privately. A missing policy file makes
+cargo-deny fall back to a reject-everything default, so the delegate chooses the file itself.
 
 ## RDB-001: the code matches the formatter
 

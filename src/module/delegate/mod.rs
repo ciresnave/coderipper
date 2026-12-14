@@ -18,6 +18,7 @@
 //! The module is in process (the tool is the child), so a rule's findings belong to the result that follows them.
 
 mod buf;
+mod cargo_deny;
 mod checkov;
 mod gitleaks;
 mod gitleaks_waivers;
@@ -31,7 +32,7 @@ mod zizmor;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
-use super::external::{run_child_accepting, Who, ENV_ALLOWLIST};
+use super::external::{run_child_keeping, Who, ENV_ALLOWLIST};
 use super::{
     Capabilities, ClaimStatus, ErrorKind, Event, Hello, Limits, Module, ModuleOutput,
     ModuleSummary, Request, RuleClaim, RuleResult,
@@ -137,6 +138,21 @@ pub(crate) fn run_tool_with_env(
     ok_codes: &[i32],
     extra_env: &[(&str, &str)],
 ) -> Result<ToolRun, (ErrorKind, String)> {
+    run_tool_keeping(program, args, limits, ok_codes, extra_env, STDERR_KEPT)
+}
+
+/// How much of a tool's log is kept, unless its report is written there.
+const STDERR_KEPT: usize = 4096;
+
+/// [`run_tool_with_env`] keeping the last `stderr_bytes` of stderr, for a tool that writes its report there (cargo-deny).
+pub(crate) fn run_tool_keeping(
+    program: &Path,
+    args: impl FnOnce(&Path) -> Vec<std::ffi::OsString>,
+    limits: &Limits,
+    ok_codes: &[i32],
+    extra_env: &[(&str, &str)],
+    stderr_bytes: usize,
+) -> Result<ToolRun, (ErrorKind, String)> {
     let scratch = tempfile::tempdir().map_err(|e| {
         (
             ErrorKind::Internal,
@@ -161,7 +177,7 @@ pub(crate) fn run_tool_with_env(
     }
     #[cfg(unix)]
     std::os::unix::process::CommandExt::process_group(&mut command, 0);
-    let run = run_child_accepting(command, None, limits, Who::Tool, ok_codes);
+    let run = run_child_keeping(command, None, limits, Who::Tool, ok_codes, stderr_bytes);
     match run.failure {
         Some(failure) => Err((failure.kind, failure.detail)),
         None => Ok(ToolRun {
@@ -221,6 +237,11 @@ const RULES: &[Rule] = &[
         id: osv::SEC,
         tool: osv::TOOL,
         run: osv::run_sec,
+    },
+    Rule {
+        id: cargo_deny::RULE,
+        tool: cargo_deny::TOOL,
+        run: cargo_deny::run,
     },
     Rule {
         id: lychee::RULE,

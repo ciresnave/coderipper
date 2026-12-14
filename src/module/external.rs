@@ -230,11 +230,30 @@ pub(super) fn run_child(
 /// [`run_child`] for a tool whose exit code is part of its answer: these codes (beside 0) are not a failure, and the code is
 /// in the result.
 pub(super) fn run_child_accepting(
+    command: Command,
+    stdin_line: Option<&str>,
+    limits: &Limits,
+    who: Who,
+    ok_codes: &[i32],
+) -> ChildRun {
+    run_child_keeping(
+        command,
+        stdin_line,
+        limits,
+        who,
+        ok_codes,
+        STDERR_TAIL_BYTES,
+    )
+}
+
+/// [`run_child_accepting`] keeping the last `stderr_bytes` of stderr, for a tool whose report is written there.
+pub(super) fn run_child_keeping(
     mut command: Command,
     stdin_line: Option<&str>,
     limits: &Limits,
     who: Who,
     ok_codes: &[i32],
+    stderr_bytes: usize,
 ) -> ChildRun {
     let started = Instant::now();
     let deadline = started + Duration::from_secs(limits.wall_secs);
@@ -305,7 +324,7 @@ pub(super) fn run_child_accepting(
                 }
                 if let Ok(mut tail) = tail.lock() {
                     tail.extend_from_slice(&chunk[..n]);
-                    let excess = tail.len().saturating_sub(STDERR_TAIL_BYTES);
+                    let excess = tail.len().saturating_sub(stderr_bytes);
                     tail.drain(..excess);
                 }
             }

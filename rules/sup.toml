@@ -69,6 +69,7 @@ kb_refs = []
 remediation = "Replace the dependency, obtain different terms, or amend the policy deliberately and record the decision."
 related = []
 lifecycle = "experimental"
+checked_today = "Rust only: cargo-deny checks the licence of each dependency the project's Cargo.lock pins against the project's own deny.toml (or .deny.toml, .cargo/deny.toml), offline. Not judged: a project with no policy file, no current lockfile or crate sources not downloaded (each reported as not run), and dependencies of other languages."
 
 [rule.applicability]
 languages = ["any"]
