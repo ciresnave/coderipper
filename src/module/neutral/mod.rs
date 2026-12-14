@@ -26,6 +26,7 @@ mod cor012;
 mod deadline;
 mod doc003;
 mod doc005;
+mod doc007;
 mod doc009;
 mod efx003;
 mod efx005;
@@ -161,6 +162,10 @@ const RULES: &[Rule] = &[
     Rule {
         id: "MOD-007",
         judge: mod007::judge,
+    },
+    Rule {
+        id: "DOC-007",
+        judge: doc007::judge,
     },
     Rule {
         id: "DOC-009",
@@ -584,7 +589,7 @@ pub fn opt_in_rule_ids() -> &'static [&'static str] {
         "EFX-007", "CON-010", "REL-009", "TYP-002", "EXT-004", "COR-006", "API-008", "CON-012",
         "RDB-003", "SUP-021", "COR-012", "DOC-003", "PRF-006", "MOD-007", "EFX-005", "RDB-002",
         "OPS-002", "TYP-004", "ERR-007", "OPS-007", "ERR-002", "REL-002", "ERR-003", "ERR-005",
-        "SEC-001", "COR-002", "SUP-019", "REL-006", "EXT-005",
+        "SEC-001", "COR-002", "SUP-019", "REL-006", "EXT-005", "DOC-007",
     ]
 }
 
@@ -1029,6 +1034,7 @@ const PROVEN: &[&str] = &[
     "DOC-005",
     "DOC-003",
     "MOD-007",
+    "DOC-007",
     "DOC-009",
     "WSP-001",
     "WSP-003",

@@ -138,6 +138,7 @@ confidence_class = "medium"
 kb_refs = []
 remediation = "Generate diagrams from the dependency graph, or write them as code and diff them against the graph in CI."
 lifecycle = "experimental"
+checked_today = "Plain arrows of Mermaid flowcharts (in .md, .mmd and .mermaid files) between packages the tracked Cargo.toml and package.json files declare. A flowchart with at least one arrow that is a real dependency, direct or transitive, is read as a dependency diagram; an arrow in it between two packages neither of which depends on the other is reported. Low severity, medium confidence; opt-in (check DOC-007). Not judged: dependencies a diagram leaves out, arrows drawn backwards, labelled or dotted arrows, class, sequence and PlantUML diagrams."
 
 [rule.applicability]
 languages = ["any"]
