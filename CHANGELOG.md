@@ -6,6 +6,16 @@ to crates.io on 2026-10-12** (the PM read `yanked=false` back); crates.io also l
 yanked (read from the registry API on 2026-10-14), though their entries below still say "proposed"; 0.3.0 - 0.6.2 were not published, and none of these is
 recorded here as tagged on GitHub: the earlier ones are the versions of `main` at each merge.
 
+## 0.50.0 - 2026-12-13 (proposed, Additive)
+
+**EFX-005 reads TypeScript too.** A class method that changes a field of `this` and returns a value is reported. Still opt-in.
+
+**ERR-005 reads TypeScript too.** A `throw new ..Error(..)` inside a `catch` that passes on nothing of the caught error is reported. Still opt-in.
+
+**ERR-007 reads TypeScript too.** A release by hand (`close()`, `end()`, `clearTimeout(x)` and the like) that an `await`, `throw` or `return` after the binding can skip is reported. Still opt-in.
+
+**PRF-004 is built for Rust and TypeScript: a loop tagged hot writes no allocation.** Tag a loop with a comment beginning `PERF-HOT:`. Nothing is reported where nothing is tagged.
+
 ## 0.49.0 - 2026-12-13 (proposed, Breaking: four new default-on rules)
 
 **PRF-020 is built: performance claims have a benchmark.** A Rust file with `#[inline(always)]`, a `*_unchecked` call or an `unsafe`
