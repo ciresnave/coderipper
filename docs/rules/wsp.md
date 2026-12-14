@@ -72,7 +72,7 @@ acceptable) is a number each organization chooses for itself.
 | WSP-002 | Cross-repository dependencies point the right way and do not loop | A | catalog record; no check yet (needs a declared architecture) |
 | WSP-003 | Internal library versions stay within the skew policy | N | built (Rust): native; the dependencies declared with `[[internal_library]]` are compared with the tags of a local checkout, and a retired one is reported. `package.json` and `pyproject.toml` are not read; the legacy check `WSP-010` overlaps in part |
 | WSP-004 | Widely used libraries are tested against their dependents before release | X | catalog record; no check yet (needs project code to run) |
-| WSP-005 | Organization policy is inherited and exceptions are waived | T | catalog record; no check yet (needs policy resolution) |
+| WSP-005 | Organization policy is inherited and exceptions are waived | T | catalog record; no check yet (needs policy resolution); deferred 2026-12-14: no organization-level policy source is declared, and no project has asked for one |
 | WSP-006 | Copied code across repositories | P | built (Rust, TypeScript, Python): delegated to jscpd over this repository and the checkouts declared with `[[sibling_repository]]`; rewritten copies would need a model and are not judged |
 | WSP-007 | Interfaces between repositories have contract tests | X | catalog record; no check yet (needs project code to run) |
 | WSP-008 | Conventions do not drift between repositories | N | built (Rust): native; minimum Rust, `rustfmt.toml`, lint levels and pinned toolchain are compared with the checkouts declared with `[[sibling_repository]]`. CI templates are not compared |
