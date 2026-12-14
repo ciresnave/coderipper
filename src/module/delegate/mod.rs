@@ -25,6 +25,7 @@ mod gitleaks_waivers;
 mod jscpd;
 mod lychee;
 mod osv;
+mod rustfmt;
 mod semver;
 mod squawk;
 mod zizmor;
@@ -153,6 +154,46 @@ pub(crate) fn run_tool_keeping(
     extra_env: &[(&str, &str)],
     stderr_bytes: usize,
 ) -> Result<ToolRun, (ErrorKind, String)> {
+    spawn_tool(
+        program,
+        args,
+        limits,
+        ok_codes,
+        extra_env,
+        stderr_bytes,
+        None,
+    )
+}
+
+/// [`run_tool_with_env`] writing `stdin` and a newline to the tool's standard input, for a tool that judges what it is fed (rustfmt).
+pub(crate) fn run_tool_feeding(
+    program: &Path,
+    args: impl FnOnce(&Path) -> Vec<std::ffi::OsString>,
+    limits: &Limits,
+    ok_codes: &[i32],
+    extra_env: &[(&str, &str)],
+    stdin: &str,
+) -> Result<ToolRun, (ErrorKind, String)> {
+    spawn_tool(
+        program,
+        args,
+        limits,
+        ok_codes,
+        extra_env,
+        STDERR_KEPT,
+        Some(stdin),
+    )
+}
+
+fn spawn_tool(
+    program: &Path,
+    args: impl FnOnce(&Path) -> Vec<std::ffi::OsString>,
+    limits: &Limits,
+    ok_codes: &[i32],
+    extra_env: &[(&str, &str)],
+    stderr_bytes: usize,
+    stdin: Option<&str>,
+) -> Result<ToolRun, (ErrorKind, String)> {
     let scratch = tempfile::tempdir().map_err(|e| {
         (
             ErrorKind::Internal,
@@ -164,7 +205,10 @@ pub(crate) fn run_tool_keeping(
         .args(args(scratch.path()))
         .env_clear()
         .current_dir(scratch.path())
-        .stdin(Stdio::null())
+        .stdin(match stdin {
+            Some(_) => Stdio::piped(),
+            None => Stdio::null(),
+        })
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
     for key in ENV_ALLOWLIST {
@@ -177,7 +221,7 @@ pub(crate) fn run_tool_keeping(
     }
     #[cfg(unix)]
     std::os::unix::process::CommandExt::process_group(&mut command, 0);
-    let run = run_child_keeping(command, None, limits, Who::Tool, ok_codes, stderr_bytes);
+    let run = run_child_keeping(command, stdin, limits, Who::Tool, ok_codes, stderr_bytes);
     match run.failure {
         Some(failure) => Err((failure.kind, failure.detail)),
         None => Ok(ToolRun {
@@ -283,11 +327,25 @@ const RULES: &[Rule] = &[
         tool: jscpd::TOOL,
         run: jscpd::run,
     },
+    Rule {
+        id: rustfmt::RULE,
+        tool: rustfmt::TOOL,
+        run: |_, request| rustfmt::run(request),
+    },
 ];
+
+/// The delegated rules whose tool reads Rust alone (the coverage report shows the other languages as gaps).
+const RUST_ONLY: &[&str] = &[cargo_deny::RULE, rustfmt::RULE];
 
 /// The rules this module delegates, in the order it reports them.
 pub fn delegated_rule_ids() -> Vec<&'static str> {
     RULES.iter().map(|r| r.id).collect()
+}
+
+/// The delegated rules that run only when named. `RDB-001`: its tool is on every Rust machine, so running it by default would fail
+/// every tree that has never been formatted.
+pub(crate) fn delegated_opt_in_rule_ids() -> &'static [&'static str] {
+    &[rustfmt::RULE]
 }
 
 /// The rules handed to installed tools. It answers the module protocol in process; the tools are its children.
@@ -324,7 +382,12 @@ impl DelegatedModule {
         if seen.iter().any(|t| t == tool) {
             return true;
         }
-        let now = self.env.is_installed(tool);
+        // rustfmt is the toolchain's, not a pinned tool: it is here when it runs
+        let now = if tool == rustfmt::TOOL {
+            rustfmt::version().is_some()
+        } else {
+            self.env.is_installed(tool)
+        };
         if now {
             seen.push(tool.to_string());
         }
@@ -355,6 +418,9 @@ impl Module for DelegatedModule {
                     let mut claim = RuleClaim::native(r.id);
                     claim.status = ClaimStatus::Delegated;
                     claim.tool = Some(r.tool.into());
+                    if RUST_ONLY.contains(&r.id) {
+                        claim = claim.only_languages(&["rust"]);
+                    }
                     if self.installed(r.tool) {
                         claim.proof = Some(format!("conformance/{}", r.id));
                     }

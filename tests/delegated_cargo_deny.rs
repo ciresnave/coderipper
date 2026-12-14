@@ -6,14 +6,13 @@
 //! The download needs the network once. To run the suite offline set `CODERIPPER_SKIP_NETWORK_TESTS=1`: the tests then print
 //! `SKIPPED` and pass, which proves nothing about cargo-deny, and CI must not set it.
 
-#[path = "common/tools_root.rs"]
-mod tools_root;
+#[path = "common/installed.rs"]
+mod installed;
 
 use coderipper::conformance::{run, Options, Verdict};
 use coderipper::module::DelegatedModule;
-use coderipper::tools::{Consent, ToolEnv};
+use coderipper::tools::ToolEnv;
 use std::path::{Path, PathBuf};
-use std::sync::OnceLock;
 
 fn offline() -> bool {
     std::env::var("CODERIPPER_SKIP_NETWORK_TESTS").is_ok_and(|v| v == "1")
@@ -21,19 +20,7 @@ fn offline() -> bool {
 
 /// A tools directory holding the real cargo-deny, installed once for the whole test binary.
 fn tools_dir() -> &'static Path {
-    static DIR: OnceLock<tools_root::ToolsRoot> = OnceLock::new();
-    DIR.get_or_init(|| {
-        let dir = tools_root::ToolsRoot::new();
-        ToolEnv::from_environment()
-            .cache_root(dir.path())
-            .consent(Consent::Granted)
-            .resolve("cargo-deny")
-            .unwrap_or_else(|e| {
-                panic!("cannot install the pinned cargo-deny (offline? set CODERIPPER_SKIP_NETWORK_TESTS=1): {e}")
-            });
-        dir
-    })
-    .path()
+    installed::installed("cargo-deny").0
 }
 
 fn fixtures() -> PathBuf {

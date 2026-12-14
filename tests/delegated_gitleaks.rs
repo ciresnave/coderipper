@@ -7,8 +7,8 @@
 //! These tests need the network once (the download, ~8 MB). To run the suite offline set `CODERIPPER_SKIP_NETWORK_TESTS=1`: they
 //! then print `SKIPPED` and pass, which proves nothing about gitleaks, and CI must not set it.
 
-#[path = "common/tools_root.rs"]
-mod tools_root;
+#[path = "common/installed.rs"]
+mod installed;
 
 use assert_cmd::Command;
 use coderipper::conformance::{run, Options, Verdict};
@@ -16,7 +16,6 @@ use coderipper::module::DelegatedModule;
 use coderipper::tools::{Consent, ToolEnv};
 use predicates::prelude::*;
 use std::path::{Path, PathBuf};
-use std::sync::{Mutex, OnceLock};
 
 fn offline() -> bool {
     std::env::var("CODERIPPER_SKIP_NETWORK_TESTS").is_ok_and(|v| v == "1")
@@ -24,22 +23,7 @@ fn offline() -> bool {
 
 /// A tools directory holding the real gitleaks, installed once for the whole test binary.
 fn tools_dir() -> &'static Path {
-    static DIR: OnceLock<tools_root::ToolsRoot> = OnceLock::new();
-    static LOCK: Mutex<()> = Mutex::new(());
-    let _guard = LOCK.lock().unwrap_or_else(|e| e.into_inner());
-    DIR.get_or_init(|| {
-        let dir = tools_root::ToolsRoot::new();
-        let path = ToolEnv::from_environment()
-            .cache_root(dir.path())
-            .consent(Consent::Granted)
-            .resolve("gitleaks")
-            .unwrap_or_else(|e| {
-                panic!("cannot install the pinned gitleaks (offline? set CODERIPPER_SKIP_NETWORK_TESTS=1): {e}")
-            });
-        assert!(path.is_file(), "{path:?}");
-        dir
-    })
-    .path()
+    installed::installed("gitleaks").0
 }
 
 fn fixtures() -> PathBuf {

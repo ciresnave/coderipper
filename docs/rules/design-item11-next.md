@@ -50,6 +50,9 @@ toolchain that runs the check, so results can differ between toolchains: the fin
 that already runs `cargo fmt --check` makes this a duplicate, so it is worth building mainly for repositories with no such job; it goes
 last. Prettier and Ruff are not designed here.
 
+**Built 2026-12-13** (`src/module/delegate/rustfmt.rs`), with one change: each file is fed to `rustfmt` on stdin instead of being copied, because
+a missing module file aborts a whole `rustfmt --check` run. Sweep recorded privately.
+
 ## Order
 
 WSP-008 (native, no new tool), SUP-003, RDB-001.

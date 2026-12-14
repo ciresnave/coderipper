@@ -9,8 +9,8 @@
 //! here is written by the test, so the result does not change with the day. To run the suite offline set
 //! `CODERIPPER_SKIP_NETWORK_TESTS=1`: they then print `SKIPPED` and pass, which proves nothing about buf, and CI must not set it.
 
-#[path = "common/tools_root.rs"]
-mod tools_root;
+#[path = "common/installed.rs"]
+mod installed;
 
 use assert_cmd::Command;
 use coderipper::conformance::{run, Options, Verdict};
@@ -18,33 +18,18 @@ use coderipper::module::DelegatedModule;
 use coderipper::tools::{Consent, ToolEnv};
 use predicates::prelude::*;
 use std::path::{Path, PathBuf};
-use std::sync::{Mutex, OnceLock};
 
 fn offline() -> bool {
     std::env::var("CODERIPPER_SKIP_NETWORK_TESTS").is_ok_and(|v| v == "1")
 }
 
 /// A tools directory holding the real buf, installed once for the whole test binary, and the path of the tool.
-fn tools() -> &'static (tools_root::ToolsRoot, PathBuf) {
-    static DIR: OnceLock<(tools_root::ToolsRoot, PathBuf)> = OnceLock::new();
-    static LOCK: Mutex<()> = Mutex::new(());
-    let _guard = LOCK.lock().unwrap_or_else(|e| e.into_inner());
-    DIR.get_or_init(|| {
-        let dir = tools_root::ToolsRoot::new();
-        let path = ToolEnv::from_environment()
-            .cache_root(dir.path())
-            .consent(Consent::Granted)
-            .resolve("buf")
-            .unwrap_or_else(|e| {
-                panic!("cannot install the pinned buf (offline? set CODERIPPER_SKIP_NETWORK_TESTS=1): {e}")
-            });
-        assert!(path.is_file(), "{path:?}");
-        (dir, path)
-    })
+fn tools() -> (&'static Path, &'static Path) {
+    installed::installed("buf")
 }
 
 fn tools_dir() -> &'static Path {
-    tools().0.path()
+    tools().0
 }
 
 fn fixtures() -> PathBuf {

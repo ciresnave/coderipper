@@ -479,6 +479,16 @@ coderipper check SUP-003 --profile extended
 
 It runs from a scratch directory with `--frozen`, so it fetches nothing and writes nothing in the project. With no policy file the rule is **not run**, never clean (a default policy of ours would be a licence decision made for your project); the same when `Cargo.lock` is missing or out of date, or a crate's sources are not downloaded. One **Medium** finding per rejected package and version, at `Cargo.lock`. The workspace's own packages are not dependencies and are not reported. `cargo` must be installed.
 
+### Rule run by a tool: `RDB-001`
+
+`RDB-001` (code matches the project formatter) is run by [rustfmt](https://github.com/rust-lang/rustfmt) (MIT OR Apache-2.0, an external process, never linked). Rust only. **Opt-in:** it runs only when you name it. It is the `rustfmt` on your `PATH`, not a pinned tool (`rustup component add rustfmt`).
+
+```sh
+coderipper check RDB-001 --profile extended
+```
+
+Each tracked `.rs` file is given to `rustfmt --check` on its own, with its package's edition and your `rustfmt.toml` or `.rustfmt.toml`; nothing is rewritten. One **Low** finding per file that would change. Vendored, generated and fixture directories are not judged. Settings that need a nightly `rustfmt` make the rule **not run**, never clean. A `rust-toolchain.toml` is not followed: the finding names the version that judged.
+
 ### Rule run by a tool, over the network: `DOC-010`
 
 `DOC-010` (documentation links resolve) is run by [lychee](https://github.com/lycheeverse/lychee) (Apache-2.0 OR MIT, an external process,

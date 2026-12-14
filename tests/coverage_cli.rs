@@ -242,6 +242,12 @@ fn delegated_count() -> u64 {
     coderipper::module::delegated_rule_ids().len() as u64
 }
 
+/// `RDB-001` runs the toolchain's own `rustfmt`, which is here wherever these tests run: it is proven with no tool installed.
+const INSTALLED_WITHOUT_ASKING: u64 = 1;
+
+/// `SUP-003` and `RDB-001`: their tools read Rust alone, so they are no claim for another language.
+const DELEGATED_RUST_ONLY: u64 = 2;
+
 /// The proven rules of the language-neutral module that cover `language`: read from the module's claims (a claim that names languages
 /// covers only those) and the catalog (a rule counts where its record applies to the language), so adding a rule with a fixture needs no edit here.
 fn neutral_covered(language: &str) -> u64 {
@@ -302,18 +308,24 @@ fn json_coverage_lines_come_before_the_summary_and_follow_the_documented_shape()
     // the proven built-in Rust checks (the `proven` rows of the table in src/builtin.rs), plus the proven language-neutral and Rust-only neutral rules
     assert_eq!(
         rust["covered"],
-        proven_rust_checks() + neutral_covered("rust")
+        proven_rust_checks() + neutral_covered("rust") + INSTALLED_WITHOUT_ASKING
     );
     // ci-protection-presence, dependency-freshness and the eleven delegated ones: SEC-002, OPS-006, SUP-002, SEC-006, DOC-010, SUP-008, API-006, SEC-009, REL-005, API-001, API-007 (no tool is installed in the empty tools directory
     // this run uses)
-    assert_eq!(rust["claimed_unproven"], delegated_count() + 2);
+    assert_eq!(
+        rust["claimed_unproven"],
+        delegated_count() - INSTALLED_WITHOUT_ASKING + 2
+    );
     assert!(rust["run"]["clean"].as_u64().unwrap() >= 1);
     let ts = &lines[1];
     assert_eq!(ts["language"], "typescript");
     // the TypeScript module's rules proven by conformance-typescript add to the language-neutral count: ERR-001, TYP-006, ERR-011, EXT-003, COR-007 and ERR-009 (six). SEC-004 is the sixth, but the neutral module already counts SEC-004 as covered for typescript, so it adds nothing here. It is covered on top of the
     // language-neutral rules (the delegated rules are gaps while their tools are not installed)
     assert_eq!(ts["covered"], neutral_covered("typescript") + 6);
-    assert_eq!(ts["claimed_unproven"], delegated_count());
+    assert_eq!(
+        ts["claimed_unproven"],
+        delegated_count() - DELEGATED_RUST_ONLY
+    );
     assert_eq!(ts["module"], "typescript+neutral+delegated");
     assert!(
         ts["note"].is_null(),
@@ -389,7 +401,7 @@ fn a_language_the_lockfile_rule_does_not_read_shows_it_as_a_gap_but_typescript_d
     let rust = lines.iter().find(|l| l["language"] == "rust").unwrap();
     assert_eq!(
         rust["covered"],
-        proven_rust_checks() + neutral_covered("rust"),
+        proven_rust_checks() + neutral_covered("rust") + INSTALLED_WITHOUT_ASKING,
         "{rust}"
     );
 }
@@ -499,8 +511,8 @@ fn the_headline_counts_equal_the_lists_with_no_tools_installed() {
     );
     assert_eq!(
         delegated.len() as u64,
-        delegated_count(),
-        "every delegated rule is listed, with its tool, in its own group"
+        delegated_count() - INSTALLED_WITHOUT_ASKING,
+        "every delegated rule whose tool is not here is listed, with its tool, in its own group"
     );
     assert!(
         delegated.iter().all(|d| d.contains("(needs ")),

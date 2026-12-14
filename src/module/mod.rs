@@ -19,6 +19,7 @@ mod typescript;
 use std::collections::{HashMap, HashSet};
 
 pub use composite::Composite;
+pub(crate) use delegate::delegated_opt_in_rule_ids;
 pub use delegate::{delegated_rule_ids, DelegatedModule};
 pub use external::ExternalModule;
 pub(crate) use neutral::has_benchmark;

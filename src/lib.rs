@@ -230,7 +230,11 @@ pub fn portfolio_floor(check_id: &str) -> Option<finding::Severity> {
 impl Profile {
     /// The extra rules this profile actually runs: [`Profile::extra_rules`] without the opt-in rules, which run only when named.
     fn run_rules(self, only_check_id: Option<&str>) -> Vec<&'static str> {
-        let opt_in = module::neutral_opt_in_rule_ids();
+        let opt_in = [
+            module::neutral_opt_in_rule_ids(),
+            module::delegated_opt_in_rule_ids(),
+        ]
+        .concat();
         self.extra_rules()
             .into_iter()
             .filter(|id| !opt_in.contains(id) || only_check_id == Some(*id))
