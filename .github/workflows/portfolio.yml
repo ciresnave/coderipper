@@ -131,7 +131,10 @@ jobs:
           timeout 60 du -sm "$RUNNER_TEMP/coderipper-build" "$HOME/.cargo" "$HOME/.cache/coderipper-bin" 2>/dev/null || true
       - name: Install protoc (GitHub-hosted Linux runners)
         if: runner.os == 'Linux' && runner.environment == 'github-hosted'
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq protobuf-compiler
+        # The image also lists Microsoft's apt repositories, which answer 403 at times and fail `apt-get update`; nothing here installs from them.
+        run: |
+          { grep -rlF packages.microsoft.com /etc/apt/sources.list.d/ || true; } | xargs -r sudo rm -f
+          sudo apt-get update -qq && sudo apt-get install -y -qq protobuf-compiler
       # The release is built once per machine and version, not once per run, and never into `~/.cargo/bin`: parallel runs on one self-hosted
       # runner share that directory, and a running `coderipper.exe` cannot be replaced ("Access is denied", Humboldt#131). Each run builds
       # into its own `--root` under `RUNNER_TEMP`; the finished tree is then published to a version-keyed cache directory by a rename, so two
