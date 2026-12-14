@@ -4,3 +4,8 @@
 rule = "EFX-005"
 file = "src/lib.rs"
 line = 5
+
+[[expect]]
+rule = "EFX-005"
+file = "src/counter.ts"
+line = 5

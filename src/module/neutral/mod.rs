@@ -59,6 +59,7 @@ mod patent_index;
 mod patent_sweep;
 mod perf;
 mod prf003;
+mod prf004;
 mod prf005;
 mod prf006;
 mod prf020;
@@ -349,6 +350,10 @@ const RULES: &[Rule] = &[
     Rule {
         id: "PRF-003",
         judge: prf003::judge,
+    },
+    Rule {
+        id: "PRF-004",
+        judge: prf004::judge,
     },
     Rule {
         id: "PRF-005",
@@ -936,7 +941,7 @@ const READS_ONLY: &[(&str, &[&str])] = &[
     ("API-009", &["rust"]),
     ("COR-001", &["rust"]),
     ("ERR-004", &["rust"]),
-    ("ERR-005", &["rust"]),
+    ("ERR-005", &["rust", "typescript"]),
     ("SEC-001", &["rust"]),
     ("SEC-005", &["rust"]),
     ("EXT-003", &["rust"]),
@@ -954,6 +959,7 @@ const READS_ONLY: &[(&str, &[&str])] = &[
     ("ERR-003", &["rust"]),
     ("TYP-006", &["rust"]),
     ("PRF-003", &["rust"]),
+    ("PRF-004", &["rust", "typescript"]),
     ("PRF-005", &["rust"]),
     ("PRF-009", &["rust"]),
     ("PRF-015", &["rust"]),
@@ -971,7 +977,7 @@ const READS_ONLY: &[(&str, &[&str])] = &[
     ("EFX-002", &["rust"]),
     ("CON-011", &["rust"]),
     ("EFX-007", &["rust"]),
-    ("EFX-005", &["rust"]),
+    ("EFX-005", &["rust", "typescript"]),
     ("REL-009", &["rust"]),
     ("TYP-001", &["rust"]),
     ("TYP-002", &["rust"]),
@@ -986,7 +992,7 @@ const READS_ONLY: &[(&str, &[&str])] = &[
     ("RDB-002", &["rust"]),
     ("OPS-002", &["rust"]),
     ("TYP-004", &["rust"]),
-    ("ERR-007", &["rust"]),
+    ("ERR-007", &["rust", "typescript"]),
     ("ERR-002", &["rust"]),
     ("REL-002", &["rust"]),
     ("EXT-001", &["rust"]),
@@ -1053,6 +1059,7 @@ const PROVEN: &[&str] = &[
     "TYP-006",
     "ERR-003",
     "PRF-003",
+    "PRF-004",
     "PRF-005",
     "PRF-006",
     "PRF-009",
@@ -1214,7 +1221,7 @@ mod tests {
 
     /// Claims audit (2026-11-17): the claims every rule of this batch makes in its documentation, catalog entry and changelog entry.
     const BATCH: &[&str] = &[
-        "RDB-002", "REL-002", "ERR-002", "TYP-004", "ERR-007", "OPS-002", "OPS-007",
+        "RDB-002", "REL-002", "ERR-002", "TYP-004", "OPS-002", "OPS-007",
     ];
 
     #[test]
@@ -1229,9 +1236,7 @@ mod tests {
 
     #[test]
     fn the_rust_rules_of_the_batch_read_rust_only_and_the_registry_rule_reads_any_language() {
-        for id in [
-            "RDB-002", "REL-002", "ERR-002", "TYP-004", "ERR-007", "OPS-002",
-        ] {
+        for id in ["RDB-002", "REL-002", "ERR-002", "TYP-004", "OPS-002"] {
             let langs = READS_ONLY.iter().find(|(i, _)| i == &id).map(|(_, l)| *l);
             assert_eq!(langs, Some(&["rust"][..]), "{id}");
         }
@@ -1254,9 +1259,7 @@ version = \"0.1.0\"
             ),
             ("src/lib.rs", "pub fn ("),
         ]);
-        for id in [
-            "RDB-002", "REL-002", "ERR-002", "TYP-004", "ERR-007", "OPS-002",
-        ] {
+        for id in ["RDB-002", "REL-002", "ERR-002", "TYP-004", "OPS-002"] {
             let rule = RULES.iter().find(|r| r.id == id).unwrap();
             match (rule.judge)(&view) {
                 Verdict::Noted(f, notes) => {

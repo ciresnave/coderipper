@@ -4,3 +4,8 @@
 rule = "ERR-007"
 file = "src/lib.rs"
 line = 4
+
+[[expect]]
+rule = "ERR-007"
+file = "src/send.ts"
+line = 4
