@@ -152,6 +152,22 @@ fn without_ansi(text: &str) -> String {
     out
 }
 
+/// The longest line of cargo's stderr kept whole. A failed `rustc` is reported with its whole command line (hundreds of `-L` flags
+/// on a big dependency tree), and the reason (`(exit code: ...)`, an OS error) is at its END: the cause must not be the first
+/// 400 characters of flags.
+const LONG_LINE: usize = 300;
+
+/// `line` as it is, or, when longer than [`LONG_LINE`], its first 100 and last 150 characters around ` ... `.
+fn squeeze(line: &str) -> String {
+    let n = line.chars().count();
+    if n <= LONG_LINE {
+        return line.to_string();
+    }
+    let head: String = line.chars().take(100).collect();
+    let tail: String = line.chars().skip(n - 150).collect();
+    format!("{head} ... {tail}")
+}
+
 /// What cargo's own stderr says went wrong: its first `error:` line, then the first two lines of the `--- stderr` block that
 /// FOLLOWS it (a failed build script: a `-sys` crate says there what it could not find) or, when there is none, the last line after
 /// the final `Caused by:` (a registry or process failure's root cause). Falls back to the last line it wrote.
@@ -164,11 +180,13 @@ fn cargo_cause(stderr: &str) -> String {
     }
     // Cargo's trailer when one job fails ("build failed, waiting for other jobs to finish...") says nothing about why; it is never the
     // cause, and as the last line it must not stand in for one.
-    let lines: Vec<&str> = plain
+    let squeezed: Vec<String> = plain
         .lines()
         .map(str::trim)
         .filter(|l| !l.contains("build failed, waiting for other jobs to finish"))
+        .map(squeeze)
         .collect();
+    let lines: Vec<&str> = squeezed.iter().map(String::as_str).collect();
     let mut parts: Vec<&str> = Vec::new();
     let error_at = lines.iter().position(|l| l.starts_with("error:"));
     if let Some(at) = error_at {
@@ -1174,6 +1192,27 @@ collect2: error: ld returned 1 exit status"
         let cause =
             out("warning: build failed, waiting for other jobs to finish...\n").failure_cause();
         assert!(cause.contains("wrote nothing"), "{cause}");
+    }
+
+    #[test]
+    fn a_very_long_rustc_command_line_keeps_its_end_where_the_reason_is() {
+        let flags = " -L dependency=C:\\x\\y\\z".repeat(2000);
+        let stderr = format!(
+            "error: could not compile `a` (bin \"a\")\n\nCaused by:\n  process didn't exit successfully: `rustc --crate-name a{flags}` (exit code: 0xc0000135)\nwarning: build failed, waiting for other jobs to finish...\n"
+        );
+        let out = BuildOutput {
+            diagnostics: vec![],
+            success: false,
+            stderr_tail: stderr,
+            units: vec![],
+            built_roots: vec![],
+            executables: vec![],
+            cache_note: None,
+        };
+        let cause = out.failure_cause();
+        assert!(cause.contains("could not compile"), "{cause}");
+        assert!(cause.contains("exit code: 0xc0000135"), "{cause}");
+        assert!(cause.chars().count() < 460, "{}", cause.chars().count());
     }
 
     #[test]
