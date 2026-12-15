@@ -17,8 +17,6 @@ const MANIFEST: &str = "[package]\nname = \"fixture\"\nversion = \"0.1.0\"\nedit
 /// What the language-neutral rules ask of a project with a binary: a committed lockfile and a default owner.
 const LOCK: &str = "version = 4\n\n[[package]]\nname = \"clap\"\nversion = \"4.5.0\"\n\n[[package]]\nname = \"fixture\"\nversion = \"0.1.0\"\ndependencies = [\"clap\"]\n";
 const OWNERS: &str = "* @example-owner\n";
-/// The patent sweep record the `patent-sweep-record` rule asks of a project with a publishable version (0.1.x here).
-const SWEEP: &str = "# Patent sweep: fixture 0.1.0\n## Ideas swept\n## Queries\n## Hits\n";
 
 /// A Rust project with nothing for any check to say, under either profile.
 fn clean_project() -> tempfile::TempDir {
@@ -26,7 +24,6 @@ fn clean_project() -> tempfile::TempDir {
         ("Cargo.toml", MANIFEST),
         ("Cargo.lock", LOCK),
         (".github/CODEOWNERS", OWNERS),
-        ("docs/PATENT-SWEEP.md", SWEEP),
         ("LICENSE", "MIT License\n"),
         (
             "src/main.rs",
@@ -41,7 +38,6 @@ fn polyglot_project() -> tempfile::TempDir {
         ("Cargo.toml", MANIFEST),
         ("Cargo.lock", LOCK),
         (".github/CODEOWNERS", OWNERS),
-        ("docs/PATENT-SWEEP.md", SWEEP),
         ("LICENSE", "MIT License\n"),
         (
             "src/main.rs",
@@ -65,7 +61,6 @@ fn project_with_a_medium_finding() -> tempfile::TempDir {
         ("Cargo.toml", MANIFEST),
         ("Cargo.lock", LOCK),
         (".github/CODEOWNERS", OWNERS),
-        ("docs/PATENT-SWEEP.md", SWEEP),
         ("LICENSE", "MIT License\n"),
         (
             "src/main.rs",
@@ -141,7 +136,6 @@ fn extended_still_says_no_module_for_a_language_that_has_none() {
         ("Cargo.toml", MANIFEST),
         ("Cargo.lock", LOCK),
         (".github/CODEOWNERS", OWNERS),
-        ("docs/PATENT-SWEEP.md", SWEEP),
         ("LICENSE", "MIT License
 "),
         (
@@ -350,7 +344,6 @@ fn python_project() -> tempfile::TempDir {
         ("Cargo.toml", MANIFEST),
         ("Cargo.lock", LOCK),
         (".github/CODEOWNERS", OWNERS),
-        ("docs/PATENT-SWEEP.md", SWEEP),
         ("LICENSE", "MIT License\n"),
         (
             "src/main.rs",
