@@ -6,6 +6,18 @@ to crates.io on 2026-10-12** (the PM read `yanked=false` back); crates.io also l
 yanked (read from the registry API on 2026-10-14), though their entries below still say "proposed"; 0.3.0 - 0.6.2 were not published, and none of these is
 recorded here as tagged on GitHub: the earlier ones are the versions of `main` at each merge.
 
+## 0.51.0 - 2026-12-14 (proposed, Additive)
+
+**ERR-002 reads TypeScript too.** A `catch` that neither narrows nor rethrows, outside a boundary function, is reported. Still opt-in.
+
+**Portfolio workflow: a 403 from Microsoft's apt repositories no longer fails the protoc install.** On GitHub-hosted Linux runners the sources naming `packages.microsoft.com` are removed before `apt-get update`. Callers get it by moving their pin.
+
+**RDB-001 is built for Rust, opt-in.** `coderipper check RDB-001` gives each tracked `.rs` file to the toolchain's `rustfmt` in check mode, with the project's own settings; one Low finding per file it would change.
+
+**SUP-003 is built for Rust.** `cargo deny check licenses` runs against the project's own `deny.toml`, offline; `tools.lock` pins cargo-deny 0.20.2.
+
+**WSP-008 is built for Rust.** Minimum Rust, formatter settings, lint levels and the pinned toolchain are compared with each `[[sibling_repository]]`.
+
 ## 0.50.0 - 2026-12-14 (proposed, Breaking: a new default-on rule)
 
 **EFX-005 reads TypeScript too.** A class method that changes a field of `this` and returns a value is reported. Still opt-in.
