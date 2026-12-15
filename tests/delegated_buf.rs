@@ -340,7 +340,7 @@ fn the_repositorys_own_buf_ignore_is_honoured_and_said_at_info() {
     commit(repo.path(), "retype");
 
     // the control: buf itself, run the way a user would, from the project, is silenced by the config
-    let plain = std::process::Command::new(&tools().1)
+    let plain = std::process::Command::new(tools().1)
         .args([
             "breaking",
             ".",

@@ -268,7 +268,7 @@ fn the_repository_cannot_silence_its_own_findings() {
     // (in an empty directory and with the same scrubbed environment the rule uses, so a CI runner's own variables, such as the
     // ones that mark a GitHub Actions job, cannot change what checkov does)
     let scratch = tempfile::tempdir().unwrap();
-    let mut control = std::process::Command::new(&tools().1);
+    let mut control = std::process::Command::new(tools().1);
     control.env_clear().current_dir(scratch.path());
     for key in [
         "PATH",

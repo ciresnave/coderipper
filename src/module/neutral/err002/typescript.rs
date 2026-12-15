@@ -111,6 +111,15 @@ pub(super) struct Site {
     pub(super) function: String,
 }
 
+/// Which `export` statements a node sits inside.
+#[derive(Clone, Copy, Default)]
+struct Exports {
+    /// Inside any `export` statement.
+    exported: bool,
+    /// Inside an `export default` one.
+    in_default: bool,
+}
+
 struct Walk<'a> {
     src: &'a str,
     lines: Vec<&'a str>,
@@ -172,17 +181,18 @@ impl<'a> Walk<'a> {
         });
     }
 
-    /// `exported` is set inside an `export` statement, `in_default` inside an `export default` one.
-    fn visit(&mut self, node: Node, exported: bool, in_default: bool) {
+    fn visit(&mut self, node: Node, outer: Exports) {
         let src = self.src;
         let export = node.kind() == "export_statement";
-        let exported = exported || export;
-        let in_default = in_default
-            || (export && {
-                let mut cursor = node.walk();
-                let found = node.children(&mut cursor).any(|c| c.kind() == "default");
-                found
-            });
+        let inside = Exports {
+            exported: outer.exported || export,
+            in_default: outer.in_default
+                || (export && {
+                    let mut cursor = node.walk();
+                    let found = node.children(&mut cursor).any(|c| c.kind() == "default");
+                    found
+                }),
+        };
         let name = match node.kind() {
             "function_declaration" | "generator_function_declaration" | "method_definition" => {
                 node.child_by_field_name("name")
@@ -202,15 +212,15 @@ impl<'a> Walk<'a> {
         .map(|n| text(n, src));
         if let Some(name) = name {
             let boundary = words(name).iter().any(|w| (self.is_boundary_word)(w))
-                || (in_default && HANDLER_KEYS.contains(&name))
-                || (exported && HTTP_VERBS.contains(&name));
+                || (inside.in_default && HANDLER_KEYS.contains(&name))
+                || (inside.exported && HTTP_VERBS.contains(&name));
             self.functions.push((name, boundary));
         }
         if node.kind() == "catch_clause" {
             self.clause(node);
         }
         for child in children(node) {
-            self.visit(child, exported, in_default);
+            self.visit(child, inside);
         }
         if name.is_some() {
             self.functions.pop();
@@ -239,6 +249,6 @@ pub(super) fn read(
         functions: Vec::new(),
         out: Vec::new(),
     };
-    walk.visit(tree.root_node(), false, false);
+    walk.visit(tree.root_node(), Exports::default());
     Some(walk.out)
 }

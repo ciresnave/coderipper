@@ -230,7 +230,7 @@ fn the_repositorys_squawk_config_is_not_read_but_an_ignore_comment_is_honoured_a
         (".squawk.toml", b"excluded_rules = [\"ban-drop-table\"]\n"),
     ]);
     // the control: squawk itself, given that config, drops the finding
-    let control = std::process::Command::new(&tools().1)
+    let control = std::process::Command::new(tools().1)
         .args(["--reporter", "json", "--config"])
         .arg(repo.path().join(".squawk.toml"))
         .arg(repo.path().join("migrations/001_a.sql"))

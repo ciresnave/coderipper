@@ -356,7 +356,7 @@ fn the_repository_cannot_silence_its_own_findings() {
     // the control: osv-scanner itself, run the way a user would, honours both (the ignored advisories are gone from its report)
     let scratch = tempfile::tempdir().unwrap();
     let report = scratch.path().join("report.json");
-    let status = std::process::Command::new(&tools().1)
+    let status = std::process::Command::new(tools().1)
         .args([
             "scan",
             "source",

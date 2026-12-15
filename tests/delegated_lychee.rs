@@ -237,7 +237,7 @@ fn the_repository_cannot_silence_its_own_dead_links() {
     ]);
 
     // the control: lychee itself, run the way a user would, from the project, is silenced by these files
-    let plain = std::process::Command::new(&tools().1)
+    let plain = std::process::Command::new(tools().1)
         .args([
             "--offline",
             "--no-progress",

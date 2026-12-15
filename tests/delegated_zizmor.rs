@@ -243,7 +243,7 @@ fn the_repositorys_own_zizmor_config_and_ignore_comment_are_honoured_and_said_at
     ]);
 
     // the control: zizmor itself, run the way a user would, from the project, is silenced by the config and the comment
-    let plain = std::process::Command::new(&tools().1)
+    let plain = std::process::Command::new(tools().1)
         .args([
             "--offline",
             "--no-progress",
@@ -324,7 +324,7 @@ fn write_all_permissions_are_found_and_the_default_persona_would_not_find_them()
     );
     let repo = repo_with(&[(".github/workflows/ci.yml", broad.as_bytes())]);
     // the control: why the mapping runs the stricter persona
-    let regular = std::process::Command::new(&tools().1)
+    let regular = std::process::Command::new(tools().1)
         .args([
             "--offline",
             "--no-config",
@@ -378,7 +378,7 @@ fn another_audits_finding_is_not_this_rules_finding() {
     );
     let repo = repo_with(&[(".github/workflows/ci.yml", injected.as_bytes())]);
     // the control: zizmor does see the injection
-    let plain = std::process::Command::new(&tools().1)
+    let plain = std::process::Command::new(tools().1)
         .args([
             "--offline",
             "--no-config",
@@ -583,7 +583,7 @@ fn a_warning_from_another_audit_does_not_make_a_fully_read_project_a_gap() {
     );
     let repo = repo_with(&[(".github/workflows/w.yml", wf.as_bytes())]);
     // the control: the warning is really there, on a run that read everything
-    let plain = std::process::Command::new(&tools().1)
+    let plain = std::process::Command::new(tools().1)
         .args([
             "--offline",
             "--no-config",
