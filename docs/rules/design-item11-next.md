@@ -1,6 +1,6 @@
 # Design note: the next Rust mechanical rules of item 11 (WSP-008, SUP-003, RDB-001)
 
-> Proposal, nothing built. Written by the coderipper lane at `origin/main` 1cd58cab, 2026-12-13. `REMAINING.md` marks all three `unswept`:
+> Proposal; WSP-008 is built. Written by the coderipper lane at `origin/main` 1cd58cab, 2026-12-13. `REMAINING.md` marks all three `unswept`:
 > each needs a sweep before it is built, recorded privately.
 
 ## WSP-008: repositories agree on their conventions
@@ -14,7 +14,7 @@ committed `HEAD`, so no new key and no disk walk.
 | item | read from |
 | :--- | :--- |
 | minimum Rust | `rust-version` in the root `Cargo.toml` (`[package]` or `[workspace.package]`) |
-| formatter settings | the keys of `rustfmt.toml` / `.rustfmt.toml`; a missing file is the empty set |
+| formatter settings | the keys and values of `rustfmt.toml` / `.rustfmt.toml`; a missing file is the empty set |
 | lint strictness | the `[lints]` / `[workspace.lints]` tables, lint name to level |
 | pinned toolchain | `channel` of `rust-toolchain.toml` |
 
@@ -36,6 +36,12 @@ table to keep. No `deny.toml`: `not run`, never clean (a default policy of ours 
 building: check whether `cargo-deny` needs to run inside the project (the delegated runner never does) and take the answer to the delegate
 design if so. TypeScript and Python stay uncovered and the claim says Rust only.
 
+**Checked 2026-12-13 (cargo-deny 0.20.2):** it need not run in the project. From an empty directory, `cargo deny --format json --manifest-path
+<project>/Cargo.toml --config <deny.toml> --frozen check licenses` reports one JSON diagnostic per rejected crate and a summary line (on
+stderr), exit 4, and leaves the project unchanged. `--frozen` needs the registry sources already present; without them the result is a gap,
+never clean. **Built 2026-12-13** (`src/module/delegate/cargo_deny.rs`), sweep recorded privately. A missing policy file makes
+cargo-deny fall back to a reject-everything default, so the delegate chooses the file itself.
+
 ## RDB-001: the code matches the formatter
 
 `rustfmt --check --edition <from Cargo.toml>` over the tracked `.rs` files copied into a scratch directory together with the tracked
@@ -43,6 +49,9 @@ design if so. TypeScript and Python stay uncovered and the claim says Rust only.
 toolchain that runs the check, so results can differ between toolchains: the finding names the version. It runs no project code. A CI job
 that already runs `cargo fmt --check` makes this a duplicate, so it is worth building mainly for repositories with no such job; it goes
 last. Prettier and Ruff are not designed here.
+
+**Built 2026-12-13** (`src/module/delegate/rustfmt.rs`), with one change: each file is fed to `rustfmt` on stdin instead of being copied, because
+a missing module file aborts a whole `rustfmt --check` run. Sweep recorded privately.
 
 ## Order
 

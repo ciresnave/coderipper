@@ -99,7 +99,7 @@ cargo coderipper --message-format json --deny medium
 
 ```toml
 [dependencies]
-coderipper = { version = "0.50", default-features = false }   # no clap, no binaries
+coderipper = { version = "0.51", default-features = false }   # no clap, no binaries
 ```
 
 ```rust,no_run
@@ -403,6 +403,7 @@ them; `--profile classic` does not. `coderipper check SUP-001 --profile extended
 | `TYP-007` | Rust, from the source (`syn`; default on in `extended` and `portfolio`, not `classic`; advisory **Low** at Medium confidence, never gating): per function (a free function, a method of an inherent `impl`, a method declared in a trait; outside tests, examples, benches and `build.rs`), two or more parameters of the bare type `bool` (not `&bool`, not `Option<bool>`): at a call site `f(true, false)` does not say which flag is which, and two flags of one type can be swapped unseen. One finding per function, naming the parameters. Not read: the methods of `impl Trait for Type`, a bare `bool` return, a `bool` behind a type alias. `RDB-004` reads a single flag argument that the body branches on. |
 | `WSP-001` | a repository with no `CODEOWNERS` file, or one with no default (`*`) owner |
 | `WSP-003` | a dependency declared in `[[internal_library]]` that trails its releases by more than `max_behind`, or is past its `retired` date |
+| `WSP-008` | a `[[sibling_repository]]` whose minimum Rust, `rustfmt.toml` settings, lint levels or pinned toolchain differ from this repository's |
 | `WSP-013` | a repository whose root `Cargo.toml` (or `package.json`) declares a version that could be published (not `publish = false`, not `"private": true`) and whose tracked `docs/PATENT-SWEEP.md` (a root `PATENT-SWEEP.md` is read when `docs/` has none) is not a sweep (no heading for ideas, queries and hits: **a file that exists is not a sweep**), has a hit whose verdict is `unread` (an unread hit is not clear), or names no version in the manifest's version line (`0.9` for any `0.9.x` before 1.0, the major after). Medium; a due-diligence record, not a legal opinion (CireSnave, 2026-10-25: "Ensure a patent sweep has been done of every one of our projects before release."). A repository that tracks no record is not judged (not applicable): records may be kept outside it. A project that will never be released opts out with an `[[allow]]` entry and a reason |
 | `WSP-014` | a repository whose root manifest declares a version that could be published (as `WSP-013`) and that tracks a `SECURITY.md` (root, `.github/` or `docs/`) with a section headed "supported versions": a table row marked with a check mark for a line older than the manifest's, or two marked rows, or a support period stated as a number of months or years (digits, or one to twelve, eighteen, twenty-four as words). Medium; reported, never gating (experimental). A repository with no `SECURITY.md` or no such section is not judged. A project that really supports more than one line, or a period, opts out with an `[[allow]]` entry and a reason. |
 | `test-artifact-path` | a Rust test that finds a built artifact by walking up from `current_exe()` instead of asking Cargo (default on in `extended` and `portfolio`, not `classic`; advisory **Low** at medium confidence, never gating): in test code (a file under `tests/`, `examples/` or `benches/`, a `tests.rs` file, an item under `#[cfg(test)]`, a `#[test]` function), a path derived from a call to `current_exe` (`let exe = std::env::current_exe()?;` or a chain straight off the call) through `parent()`, `ancestors()`, `pop()` or `with_file_name`, or `join` of `"examples"`, `"deps"`, `"target"`, `"debug"` or `"release"`. One finding per function, at its first such site. Not reported: running the test binary itself (`Command::new(current_exe())`), printing its path, non-test code, and a function that also reads `CARGO_BIN_EXE_*`, `CARGO_MANIFEST_DIR`, `CARGO_TARGET_TMPDIR` or `OUT_DIR`. A helper in another file that does the walk is not seen. Cargo sets those variables so a test need not hard-code where it puts build products. |
@@ -465,6 +466,28 @@ it was asked: the database moves, and a clean result today can be a finding tomo
 The repository cannot silence these rules: a committed `osv-scanner.toml` (its `IgnoredVulns`) and a `.gitignore` entry for a lockfile are
 not honoured (the project's own way to suppress a finding is the `.coderipper.toml` allowlist). A project osv-scanner finds no package
 sources in is reported as **not run**, not clean; a lockfile it cannot read is an error (exit 3), not a clean result.
+
+### Rule run by a tool: `SUP-003`
+
+`SUP-003` (dependency licences satisfy policy) is run by [cargo-deny](https://github.com/EmbarkStudios/cargo-deny) (MIT OR Apache-2.0, an external process, never linked): `cargo deny check licenses` against **your own** `deny.toml` (or `.deny.toml`, `.cargo/deny.toml`). Rust only.
+
+```sh
+coderipper tools install cargo-deny --install-tools     # once; or pass --install-tools to the run itself
+cargo fetch                                             # the crate sources must already be downloaded
+coderipper check SUP-003 --profile extended
+```
+
+It runs from a scratch directory with `--frozen`, so it fetches nothing and writes nothing in the project. With no policy file the rule is **not run**, never clean (a default policy of ours would be a licence decision made for your project); the same when `Cargo.lock` is missing or out of date, or a crate's sources are not downloaded. One **Medium** finding per rejected package and version, at `Cargo.lock`. The workspace's own packages are not dependencies and are not reported. `cargo` must be installed.
+
+### Rule run by a tool: `RDB-001`
+
+`RDB-001` (code matches the project formatter) is run by [rustfmt](https://github.com/rust-lang/rustfmt) (MIT OR Apache-2.0, an external process, never linked). Rust only. **Opt-in:** it runs only when you name it. It is the `rustfmt` on your `PATH`, not a pinned tool (`rustup component add rustfmt`).
+
+```sh
+coderipper check RDB-001 --profile extended
+```
+
+Each tracked `.rs` file is given to `rustfmt --check` on its own, with its package's edition and your `rustfmt.toml` or `.rustfmt.toml`; nothing is rewritten. One **Low** finding per file that would change. Vendored, generated and fixture directories are not judged. Settings that need a nightly `rustfmt` make the rule **not run**, never clean. A `rust-toolchain.toml` is not followed: the finding names the version that judged.
 
 ### Rule run by a tool, over the network: `DOC-010`
 
@@ -616,7 +639,7 @@ coderipper tools list                          # the ledger: version, licence, s
 coderipper tools install gitleaks --install-tools
 ```
 
-The lock pins gitleaks 8.30.1, osv-scanner 2.6.0, lychee 0.24.2, zizmor 1.30.1, buf 1.73.0, checkov 3.3.30, cargo-semver-checks 0.51.0 and squawk 2.70.0 for now (`tools list` shows them); each delegated rule adds its tool to the lock when it lands. A tool is installed from a checksummed single-file binary (or a `file://` copy, which
+The lock pins gitleaks 8.30.1, osv-scanner 2.6.0, lychee 0.24.2, zizmor 1.30.1, buf 1.73.0, checkov 3.3.30, cargo-semver-checks 0.51.0, squawk 2.70.0 and cargo-deny 0.20.2 for now (`tools list` shows them); each delegated rule adds its tool to the lock when it lands. A tool is installed from a checksummed single-file binary (or a `file://` copy, which
 is how an offline mirror works) or from a `.tar.gz` or `.zip` that holds it. For an archive the lock names the one `member` to take
 out and pins two hashes: the archive's and the member's. CodeRipper unpacks the archive itself, in memory, and refuses the **whole**
 archive (`archive_refused`) if any entry has a name that could leave the directory (`..`, an absolute path, a drive, a backslash) or is

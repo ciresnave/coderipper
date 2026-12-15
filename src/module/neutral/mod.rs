@@ -108,6 +108,7 @@ mod variants;
 mod version_changelog;
 mod wsp001;
 mod wsp003;
+mod wsp008;
 
 use super::{
     Capabilities, ErrorKind, Event, Hello, Module, ModuleOutput, ModuleSummary, Request, RuleClaim,
@@ -170,6 +171,10 @@ const RULES: &[Rule] = &[
     Rule {
         id: "WSP-003",
         judge: wsp003::judge,
+    },
+    Rule {
+        id: "WSP-008",
+        judge: wsp008::judge,
     },
     Rule {
         id: "GOV-010",
@@ -993,7 +998,7 @@ const READS_ONLY: &[(&str, &[&str])] = &[
     ("OPS-002", &["rust"]),
     ("TYP-004", &["rust"]),
     ("ERR-007", &["rust", "typescript"]),
-    ("ERR-002", &["rust"]),
+    ("ERR-002", &["rust", "typescript"]),
     ("REL-002", &["rust"]),
     ("EXT-001", &["rust"]),
     ("COR-002", &["rust"]),
@@ -1002,6 +1007,7 @@ const READS_ONLY: &[(&str, &[&str])] = &[
     ("COR-012", &["rust"]),
     ("TST-004", &["rust"]),
     ("WSP-003", &["rust"]),
+    ("WSP-008", &["rust"]),
 ];
 
 const PROVEN: &[&str] = &[
@@ -1014,6 +1020,7 @@ const PROVEN: &[&str] = &[
     "DOC-009",
     "WSP-001",
     "WSP-003",
+    "WSP-008",
     "GOV-010",
     "test-artifact-path",
     "architecture-ratchet",
@@ -1236,7 +1243,7 @@ mod tests {
 
     #[test]
     fn the_rust_rules_of_the_batch_read_rust_only_and_the_registry_rule_reads_any_language() {
-        for id in ["RDB-002", "REL-002", "ERR-002", "TYP-004", "OPS-002"] {
+        for id in ["RDB-002", "REL-002", "TYP-004", "OPS-002"] {
             let langs = READS_ONLY.iter().find(|(i, _)| i == &id).map(|(_, l)| *l);
             assert_eq!(langs, Some(&["rust"][..]), "{id}");
         }
@@ -1259,7 +1266,7 @@ version = \"0.1.0\"
             ),
             ("src/lib.rs", "pub fn ("),
         ]);
-        for id in ["RDB-002", "REL-002", "ERR-002", "TYP-004", "OPS-002"] {
+        for id in ["RDB-002", "REL-002", "TYP-004", "OPS-002"] {
             let rule = RULES.iter().find(|r| r.id == id).unwrap();
             match (rule.judge)(&view) {
                 Verdict::Noted(f, notes) => {

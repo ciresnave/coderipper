@@ -8,8 +8,8 @@
 //! workflow here is written by the test, so the result does not change with the day. To run the suite offline set
 //! `CODERIPPER_SKIP_NETWORK_TESTS=1`: they then print `SKIPPED` and pass, which proves nothing about zizmor, and CI must not set it.
 
-#[path = "common/tools_root.rs"]
-mod tools_root;
+#[path = "common/installed.rs"]
+mod installed;
 
 use assert_cmd::Command;
 use coderipper::conformance::{run, Options, Verdict};
@@ -17,33 +17,18 @@ use coderipper::module::DelegatedModule;
 use coderipper::tools::{Consent, ToolEnv};
 use predicates::prelude::*;
 use std::path::{Path, PathBuf};
-use std::sync::{Mutex, OnceLock};
 
 fn offline() -> bool {
     std::env::var("CODERIPPER_SKIP_NETWORK_TESTS").is_ok_and(|v| v == "1")
 }
 
 /// A tools directory holding the real zizmor, installed once for the whole test binary, and the path of the tool.
-fn tools() -> &'static (tools_root::ToolsRoot, PathBuf) {
-    static DIR: OnceLock<(tools_root::ToolsRoot, PathBuf)> = OnceLock::new();
-    static LOCK: Mutex<()> = Mutex::new(());
-    let _guard = LOCK.lock().unwrap_or_else(|e| e.into_inner());
-    DIR.get_or_init(|| {
-        let dir = tools_root::ToolsRoot::new();
-        let path = ToolEnv::from_environment()
-            .cache_root(dir.path())
-            .consent(Consent::Granted)
-            .resolve("zizmor")
-            .unwrap_or_else(|e| {
-                panic!("cannot install the pinned zizmor (offline? set CODERIPPER_SKIP_NETWORK_TESTS=1): {e}")
-            });
-        assert!(path.is_file(), "{path:?}");
-        (dir, path)
-    })
+fn tools() -> (&'static Path, &'static Path) {
+    installed::installed("zizmor")
 }
 
 fn tools_dir() -> &'static Path {
-    tools().0.path()
+    tools().0
 }
 
 fn fixtures() -> PathBuf {
@@ -258,7 +243,7 @@ fn the_repositorys_own_zizmor_config_and_ignore_comment_are_honoured_and_said_at
     ]);
 
     // the control: zizmor itself, run the way a user would, from the project, is silenced by the config and the comment
-    let plain = std::process::Command::new(&tools().1)
+    let plain = std::process::Command::new(tools().1)
         .args([
             "--offline",
             "--no-progress",
@@ -339,7 +324,7 @@ fn write_all_permissions_are_found_and_the_default_persona_would_not_find_them()
     );
     let repo = repo_with(&[(".github/workflows/ci.yml", broad.as_bytes())]);
     // the control: why the mapping runs the stricter persona
-    let regular = std::process::Command::new(&tools().1)
+    let regular = std::process::Command::new(tools().1)
         .args([
             "--offline",
             "--no-config",
@@ -393,7 +378,7 @@ fn another_audits_finding_is_not_this_rules_finding() {
     );
     let repo = repo_with(&[(".github/workflows/ci.yml", injected.as_bytes())]);
     // the control: zizmor does see the injection
-    let plain = std::process::Command::new(&tools().1)
+    let plain = std::process::Command::new(tools().1)
         .args([
             "--offline",
             "--no-config",
@@ -598,7 +583,7 @@ fn a_warning_from_another_audit_does_not_make_a_fully_read_project_a_gap() {
     );
     let repo = repo_with(&[(".github/workflows/w.yml", wf.as_bytes())]);
     // the control: the warning is really there, on a run that read everything
-    let plain = std::process::Command::new(&tools().1)
+    let plain = std::process::Command::new(tools().1)
         .args([
             "--offline",
             "--no-config",

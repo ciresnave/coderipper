@@ -9,8 +9,8 @@
 //! set it. The fixtures depend on today's database: lodash 4.17.15 has had advisories for years, but a new advisory against the
 //! clean twin's packages would fail its test, by design (replace the package).
 
-#[path = "common/tools_root.rs"]
-mod tools_root;
+#[path = "common/installed.rs"]
+mod installed;
 
 use assert_cmd::Command;
 use coderipper::conformance::{run, Options, Verdict};
@@ -18,33 +18,18 @@ use coderipper::module::DelegatedModule;
 use coderipper::tools::{Consent, ToolEnv};
 use predicates::prelude::*;
 use std::path::{Path, PathBuf};
-use std::sync::{Mutex, OnceLock};
 
 fn offline() -> bool {
     std::env::var("CODERIPPER_SKIP_NETWORK_TESTS").is_ok_and(|v| v == "1")
 }
 
 /// A tools directory holding the real osv-scanner, installed once for the whole test binary, and the path of the tool.
-fn tools() -> &'static (tools_root::ToolsRoot, PathBuf) {
-    static DIR: OnceLock<(tools_root::ToolsRoot, PathBuf)> = OnceLock::new();
-    static LOCK: Mutex<()> = Mutex::new(());
-    let _guard = LOCK.lock().unwrap_or_else(|e| e.into_inner());
-    DIR.get_or_init(|| {
-        let dir = tools_root::ToolsRoot::new();
-        let path = ToolEnv::from_environment()
-            .cache_root(dir.path())
-            .consent(Consent::Granted)
-            .resolve("osv-scanner")
-            .unwrap_or_else(|e| {
-                panic!("cannot install the pinned osv-scanner (offline? set CODERIPPER_SKIP_NETWORK_TESTS=1): {e}")
-            });
-        assert!(path.is_file(), "{path:?}");
-        (dir, path)
-    })
+fn tools() -> (&'static Path, &'static Path) {
+    installed::installed("osv-scanner")
 }
 
 fn tools_dir() -> &'static Path {
-    tools().0.path()
+    tools().0
 }
 
 fn fixtures() -> PathBuf {
@@ -371,7 +356,7 @@ fn the_repository_cannot_silence_its_own_findings() {
     // the control: osv-scanner itself, run the way a user would, honours both (the ignored advisories are gone from its report)
     let scratch = tempfile::tempdir().unwrap();
     let report = scratch.path().join("report.json");
-    let status = std::process::Command::new(&tools().1)
+    let status = std::process::Command::new(tools().1)
         .args([
             "scan",
             "source",

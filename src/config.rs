@@ -103,7 +103,7 @@ pub(crate) struct ConfigFile {
     /// `[[internal_library]]`: the dependencies `WSP-003` holds to a version-skew policy (see [`InternalLibrary`]).
     #[serde(default)]
     pub internal_library: Vec<InternalLibrary>,
-    /// `[[sibling_repository]]`: the checkouts `WSP-006` looks for copied code in (see [`SiblingRepository`]).
+    /// `[[sibling_repository]]`: the checkouts `WSP-006` looks for copied code in and `WSP-008` compares conventions with (see [`SiblingRepository`]).
     #[serde(default)]
     pub sibling_repository: Vec<SiblingRepository>,
     /// `[[interface]]`: packages that version by their own interface (see [`InterfaceEntry`]).
@@ -342,7 +342,7 @@ pub(crate) fn internal_libraries(text: &str) -> Result<Vec<InternalLibrary>, Str
         .map_err(|e| e.to_string())
 }
 
-/// One `[[sibling_repository]]` entry of `WSP-006`. Read from the repository's own file only.
+/// One `[[sibling_repository]]` entry of `WSP-006` and `WSP-008`. Read from the repository's own file only.
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct SiblingRepository {
@@ -357,6 +357,22 @@ pub(crate) fn sibling_repositories(text: &str) -> Result<Vec<SiblingRepository>,
     ConfigFile::parse(text, Path::new(FILE_NAME))
         .map(|f| f.sibling_repository)
         .map_err(|e| e.to_string())
+}
+
+/// The sibling's directory, when it is the root of another repository.
+pub(crate) fn sibling_root(
+    root: &std::path::Path,
+    checkout: &str,
+) -> Result<std::path::PathBuf, String> {
+    let dir = root.join(checkout);
+    // without its own `.git`, git would walk up and list an enclosing repository
+    if !dir.join(".git").exists() {
+        return Err("it is not the root of a git checkout".into());
+    }
+    match (dir.canonicalize(), root.canonicalize()) {
+        (Ok(a), Ok(b)) if a == b => Err("it is this repository".into()),
+        _ => Ok(dir),
+    }
 }
 
 /// `[sup016]`: the opt-in per-file licence gate of `SUP-016`, the same contract as the portfolio's `spdx_gate.py`: every tracked source file

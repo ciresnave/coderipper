@@ -48,6 +48,7 @@ kb_refs = []
 remediation = "Run the formatter over the tree and commit the result; run it in check mode in CI so drift fails fast."
 related = []
 lifecycle = "experimental"
+checked_today = "Opt-in, Rust only: each tracked .rs file is given to the rustfmt on PATH in check mode, with the package's edition and the project's rustfmt.toml. Not judged: vendored, generated and fixture directories, settings that need a nightly rustfmt (reported as not run), a pinned rust-toolchain (the default toolchain judges), and other languages."
 
 [rule.applicability]
 languages = ["any"]

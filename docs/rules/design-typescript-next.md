@@ -1,6 +1,6 @@
 # Design note: the next TypeScript rules, and the PRF-004 marker
 
-> Proposal; PRF-004, ERR-005, ERR-007 and EFX-005 are built (Rust and TypeScript), the rest is not. Written by the coderipper lane at `origin/main` 1cd58cab, 2026-12-13 (ROADMAP items 8, 11 and 12).
+> Proposal; PRF-004, ERR-005, ERR-007, EFX-005 and ERR-002 are built (Rust and TypeScript). Written by the coderipper lane at `origin/main` 1cd58cab, 2026-12-13 (ROADMAP items 8, 11 and 12).
 
 ## Where TypeScript stands
 
@@ -56,6 +56,11 @@ in the block), in a function that is not a boundary.
 exported handler object (`export default { fetch, queue, scheduled }`, the Cloudflare Worker entry shape); plus the justifying comment words.
 
 This will fire widely. It ships opt-in, and stays opt-in unless a sample clears the bar. An empty block is ERR-001's and is not reported twice.
+
+**Measured at build, 2026-12-13** (the same three repositories at their checkouts' `HEAD`; one reader, the lane that built it): 128
+sites. A sample of 32 (every fourth) holds far fewer than 70% that a reader would change: most turn a failed parse or verification into
+`false` or `null`, or log a failure of best-effort work on purpose. Five were exported HTTP route handlers, which are boundaries and are
+now accepted, which leaves 111 sites. It stays opt-in.
 
 ## ERR-007: resources released on error paths
 

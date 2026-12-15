@@ -75,7 +75,7 @@ acceptable) is a number each organization chooses for itself.
 | WSP-005 | Organization policy is inherited and exceptions are waived | T | catalog record; no check yet (needs policy resolution) |
 | WSP-006 | Copied code across repositories | P | built (Rust, TypeScript, Python): delegated to jscpd over this repository and the checkouts declared with `[[sibling_repository]]`; rewritten copies would need a model and are not judged |
 | WSP-007 | Interfaces between repositories have contract tests | X | catalog record; no check yet (needs project code to run) |
-| WSP-008 | Conventions do not drift between repositories | N | catalog record; no check yet (planned: native comparison of generic config files) |
+| WSP-008 | Conventions do not drift between repositories | N | built (Rust): native; minimum Rust, `rustfmt.toml`, lint levels and pinned toolchain are compared with the checkouts declared with `[[sibling_repository]]`. CI templates are not compared |
 | WSP-009 | Repositories forced to release together | H | catalog record; no check yet (needs a human judgment over release history) |
 | `WSP-010` | One version across a project | legacy | legacy check: every package of a project shares one version unless it tracks another project; relates to WSP-003 only partly |
 | `WSP-011` | The default branch enforces required checks | legacy | legacy check: reads branch protection and flags rules that require nothing, and (0.9.27) repository settings that differ from the portfolio's (squash-only, delete-branch-on-merge, admin bypass kept, no force-push or deletion; a fork is skipped); no catalog rule covers it, nearest context is the supply-chain CI-hardening rule SUP-008 and the layered-gates rule GOV-008 |

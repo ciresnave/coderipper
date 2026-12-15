@@ -51,6 +51,12 @@ check = "MOD-005"
 file = "src/checks/architecture/mod.rs"
 reason = "the registry of the architecture-family checks (ARC-001 to ARC-007, MOD-001 to MOD-003, MOD-008, MOD-010 and their shared module graph): one `mod` declaration and one `pub use` per check, so the number of modules it names is the number of checks by construction, not accidental coupling (it reached the threshold of 14 when MOD-008 was added). Owner: coderipper lane. Revisit if it starts to hold logic beyond the ARC-001 component graph it also contains, or when the family is split into sub-directories."
 
+# MOD-005 (size and coupling outliers, advisory): the registry of the delegated tools.
+[[allow]]
+check = "MOD-005"
+file = "src/module/delegate/mod.rs"
+reason = "the registry of the delegated tools: one `mod` declaration and one entry per tool, so the number of modules it names is the number of tools by construction, not accidental coupling (it reached the threshold of 14 when cargo-deny and rustfmt were added). Owner: coderipper lane. Revisit if the shared running and reading code in it grows into its own module."
+
 # TYP-007 (a function with two or more bool parameters, advisory) reports four functions of this repository. Each is waived here with its reason; nothing is excluded by path.
 [[allow]]
 check = "TYP-007"
