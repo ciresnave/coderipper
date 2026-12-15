@@ -162,7 +162,13 @@ fn cargo_cause(stderr: &str) -> String {
             return sentence;
         }
     }
-    let lines: Vec<&str> = plain.lines().map(str::trim).collect();
+    // Cargo's trailer when one job fails ("build failed, waiting for other jobs to finish...") says nothing about why; it is never the
+    // cause, and as the last line it must not stand in for one.
+    let lines: Vec<&str> = plain
+        .lines()
+        .map(str::trim)
+        .filter(|l| !l.contains("build failed, waiting for other jobs to finish"))
+        .collect();
     let mut parts: Vec<&str> = Vec::new();
     let error_at = lines.iter().position(|l| l.starts_with("error:"));
     if let Some(at) = error_at {
@@ -1138,6 +1144,36 @@ collect2: error: ld returned 1 exit status"
         let cause = out.failure_cause();
         assert!(cause.contains("cannot find -lblis-mt"), "{cause}");
         assert!(!cause.contains("\"cc\""), "{cause}");
+    }
+
+    #[test]
+    fn cargos_waiting_for_other_jobs_trailer_is_never_the_cause() {
+        let out = |stderr: &str| BuildOutput {
+            diagnostics: vec![],
+            success: false,
+            stderr_tail: stderr.into(),
+            units: vec![],
+            built_roots: vec![],
+            executables: vec![],
+            cache_note: None,
+        };
+        // the trailer is the last line: the real cause before it is what is said
+        let cause = out(
+            "   Compiling a v0.1.0\nthread 'main' panicked at build.rs:3: no gtk\nwarning: build failed, waiting for other jobs to finish...\n",
+        )
+        .failure_cause();
+        assert!(cause.contains("no gtk"), "{cause}");
+        assert!(!cause.contains("waiting for other jobs"), "{cause}");
+        // the trailer in the `error:` form is not taken for the first error either
+        let cause = out(
+            "error: build failed, waiting for other jobs to finish...\nerror: could not compile `a` (lib) due to 1 previous error\n",
+        )
+        .failure_cause();
+        assert!(cause.contains("could not compile"), "{cause}");
+        // only the trailer: no invented cause
+        let cause =
+            out("warning: build failed, waiting for other jobs to finish...\n").failure_cause();
+        assert!(cause.contains("wrote nothing"), "{cause}");
     }
 
     #[test]
