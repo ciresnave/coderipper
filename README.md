@@ -259,7 +259,7 @@ packages): 234 s cold, 90 s with the cache. What is **not** reused: a path depen
 sibling workspace member) is rebuilt in every run, because its freshly checked-out files are newer than the cached
 build, and the package being analysed is always rebuilt.
 
-- **Where:** `CODERIPPER_CACHE_DIR`, else `%LOCALAPPDATA%\coderipper\build`, else `$XDG_CACHE_HOME/coderipper/build`,
+- **Where:** `CODERIPPER_CACHE_DIR`, else on Windows `%SystemDrive%\crc` (short on purpose: a long path overflows the command-line limit, `os error 206`), else `%LOCALAPPDATA%\coderipper\build`, else `$XDG_CACHE_HOME/coderipper/build`,
   else `~/.cache/coderipper/build`. Never inside a project or its `target/`.
 - **Off:** `CODERIPPER_CACHE=off`. Correctness never depends on the cache: if it cannot be used the build runs
   uncached, exactly as before, and a note says why.
