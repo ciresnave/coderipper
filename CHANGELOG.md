@@ -6,7 +6,7 @@ to crates.io on 2026-10-12** (the PM read `yanked=false` back); crates.io also l
 yanked (read from the registry API on 2026-10-14), though their entries below still say "proposed"; 0.3.0 - 0.6.2 were not published, and none of these is
 recorded here as tagged on GitHub: the earlier ones are the versions of `main` at each merge.
 
-## 0.51.0 - 2026-12-14 (proposed, Additive)
+## 0.51.0 - 2026-12-14 (proposed, Breaking: two new default-on rules)
 
 **ERR-002 reads TypeScript too.** A `catch` that neither narrows nor rethrows, outside a boundary function, is reported. Still opt-in.
 
