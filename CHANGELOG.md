@@ -6,6 +6,20 @@ to crates.io on 2026-10-12** (the PM read `yanked=false` back); crates.io also l
 yanked (read from the registry API on 2026-10-14), though their entries below still say "proposed"; 0.3.0 - 0.6.2 were not published, and none of these is
 recorded here as tagged on GitHub: the earlier ones are the versions of `main` at each merge.
 
+## 0.52.0 - 2026-12-16 (proposed, Breaking)
+
+**A failed build's cause says why, not what cargo ran.** Two lines of cargo's stderr stood in for the cause when they said nothing: the trailer `build failed, waiting for other jobs to finish...` (now skipped), and a failed `rustc`'s whole command line (hundreds of `-L` flags on a big dependency tree), whose first 400 characters were all flags while the reason, `(exit code: ...)`, sits at its end. A line over 300 characters is now kept as its first 100 and last 150 characters, so the exit status survives. A wrapper that cannot start `rustc` (sccache: `The filename or extension is too long. (os error 206)`, Windows' command-line limit, hit when the build cache path is long and the crate has many dependencies) is now named as the cause, with the remedy: set `CODERIPPER_CACHE_DIR` to a short path such as `C:\cb`. Cargo's stderr is also cut after its huge lines are shortened, so the reason is no longer pushed out by one command line. This is why MOD-011, RDB-014 and OPS-011 on `configurant-gui` with a non-default feature reported no usable cause.
+
+— lane: coderipper
+
+**On Windows the build cache now defaults to `%SystemDrive%\crc`** (was `%LOCALAPPDATA%\coderipper\build`), a short path, so a crate with many dependencies no longer exceeds Windows' command-line limit under a wrapper such as sccache (`os error 206`). `CODERIPPER_CACHE_DIR` still wins; the old directory is no longer used and can be deleted.
+
+— lane: coderipper
+
+**WSP-013 is inverted: a tracked patent sweep record is now the finding** (CireSnave, 2026-12-13, board 635 A: patent records are private). A repository whose root manifest declares a publishable version and that tracks `docs/PATENT-SWEEP.md` (or a root `PATENT-SWEEP.md`) is reported at Medium, whatever the file holds; a repository that tracks none is clean, and the old checks (version line, headings, unread hits) are gone. A private repository opts out with an `[[allow]]` entry and a reason.
+
+— lane: coderipper
+
 ## 0.51.0 - 2026-12-14 (proposed, Breaking: two new default-on rules)
 
 **ERR-002 reads TypeScript too.** A `catch` that neither narrows nor rethrows, outside a boundary function, is reported. Still opt-in.
