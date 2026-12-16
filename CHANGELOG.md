@@ -6,6 +6,16 @@ to crates.io on 2026-10-12** (the PM read `yanked=false` back); crates.io also l
 yanked (read from the registry API on 2026-10-14), though their entries below still say "proposed"; 0.3.0 - 0.6.2 were not published, and none of these is
 recorded here as tagged on GitHub: the earlier ones are the versions of `main` at each merge.
 
+## 0.52.2 - 2026-12-16 (proposed, additive)
+
+**DOC-007 is built, and it is opt-in** (runs when named: `coderipper check DOC-007`). It reports a plain arrow in a Mermaid flowchart between two packages of the repository (Cargo or npm) when neither depends on the other and the same diagram draws at least one real dependency.
+
+**EXT-005: bounded inheritance (opt-in).** TypeScript and Python: a class with more than three ancestors declared in the repository, and an exported TypeScript class with a mutable `protected` field, are reported.
+
+**OPS-001 is built for environment variables, and it is opt-in** (runs when named: `coderipper check OPS-001`). It reports a variable that is read by name in two or more source files. Whether the reader types and validates it, and settings read from files, are not judged.
+
+**REL-006: a server with no shutdown handling (opt-in).** Rust and TypeScript: a server started in a package whose source shows no signal handler and no graceful-shutdown call is reported.
+
 ## 0.52.1 - 2026-12-16 (proposed)
 
 **The reusable workflow now runs the 0.52.0 tool.** `CODERIPPER_VERSION` in `portfolio.yml` moves from 0.48.27 to 0.52.0, now that 0.52.0 is on crates.io (tagged `v0.52.0`); consumers that call the workflow get the 0.52.0 rules, including the WSP-013 inversion, from their next run.

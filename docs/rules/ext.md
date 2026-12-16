@@ -74,7 +74,7 @@ depend on judgment about intent (EXT-010) or on history (EXT-007 to EXT-009).
 | EXT-002 | No downcasts on abstractions | P | built in part (Rust, `syn`, outside tests; `downcast_ref`, `downcast_mut`, `downcast`, `is::<T>`, `type_id` and `TypeId::of`, a downcast to an error type excepted, Medium; opt-in (`check EXT-002`); the receiver's type is not resolved; other languages not read) |
 | EXT-003 | Implementations honour their contract | P | check `EXT-003` (Rust, `syn`, Medium): a method of a non-test trait impl whose body calls `todo!` or `unimplemented!`, or is a short straight-line body holding "not supported" or "not implemented"; trait default bodies, `panic!` stubs, silent empty overrides and macro-generated impls are not seen; other languages not covered |
 | EXT-004 | Fat interfaces | P | built in part (Rust, `syn`, outside tests; the implementer half: a trait of six or more methods with an `impl` in the package that stubs three or more of them (empty, `unimplemented!()` or `todo!()`), reported at the trait, Low severity and confidence; opt-in (`check EXT-004`); a default method left alone is not counted; the per-client usage half is deliberately not built: it needs a call graph resolved through generics and `dyn` values, which this syntax-only reader cannot do honestly) |
-| EXT-005 | Bounded inheritance | P | catalog record; no check yet (pylint too-many-ancestors for Python; not applicable to Rust, which has no implementation inheritance) |
+| EXT-005 | Bounded inheritance | P | built in part (TypeScript and Python, `tree-sitter`: more than three ancestors declared in the repository, and a mutable `protected` field of an exported TypeScript class; Low; opt-in (`check EXT-005`); cross-module subclassing is not judged; Rust has no implementation inheritance) |
 | EXT-006 | Shared contract tests for every implementation | X | catalog record; no check yet, presence is static but passing needs running tests (Pact for cross-component) |
 | EXT-007 | Speculative generality | P | built in part (Rust, `syn`: a crate-private trait with exactly one implementation, for a type the package defines, and no test double; extension traits on foreign types, blanket impls, marker traits and traits named in a `macro_rules!` are not reported; Low severity and confidence; unused type parameters, always-the-same-argument parameters and history are not built) |
 | EXT-008 | Shotgun surgery when adding a variant | H | catalog record; no check yet, needs history mining |
@@ -92,3 +92,9 @@ Classes: P parser-level facts, X needs executing tests, H needs history, L needs
 - Joshua Bloch, *Effective Java*
 - Philip Wadler, the "expression problem" note
 - Sandi Metz, "The Wrong Abstraction"
+
+## EXT-005: measured before shipping (2026-12-14)
+
+`check EXT-005` over the 53 repositories under `C:\Projects` that track a `.ts`, `.tsx` or `.py` file: 8 findings, all in `cutlass` (Python,
+third-party code), all of them chains of four ancestors; no TypeScript finding of either kind. Two chains were checked against the source and
+hold. That is under the 30-finding sample needed before a rule is on by default, so it stays opt-in; the limit of three is chosen, not measured.

@@ -26,6 +26,7 @@ mod cor012;
 mod deadline;
 mod doc003;
 mod doc005;
+mod doc007;
 mod doc009;
 mod efx003;
 mod efx005;
@@ -40,6 +41,7 @@ mod ext001;
 mod ext002;
 mod ext003;
 mod ext004;
+mod ext005;
 mod ext007;
 mod global_state;
 mod licence;
@@ -49,6 +51,7 @@ mod licence_manifest;
 mod lint_suppression;
 mod lock_order;
 mod mod007;
+mod ops001;
 mod ops002;
 mod ops003;
 mod ops007;
@@ -70,6 +73,7 @@ mod rdb004;
 mod rdb007;
 mod rdb008;
 mod rel002;
+mod rel006;
 mod rel009;
 mod rust_package;
 mod rust_src;
@@ -159,6 +163,14 @@ const RULES: &[Rule] = &[
     Rule {
         id: "MOD-007",
         judge: mod007::judge,
+    },
+    Rule {
+        id: "DOC-007",
+        judge: doc007::judge,
+    },
+    Rule {
+        id: "OPS-001",
+        judge: ops001::judge,
     },
     Rule {
         id: "DOC-009",
@@ -441,6 +453,10 @@ const RULES: &[Rule] = &[
         judge: efx005::judge,
     },
     Rule {
+        id: "REL-006",
+        judge: rel006::judge,
+    },
+    Rule {
         id: "REL-009",
         judge: rel009::judge,
     },
@@ -463,6 +479,10 @@ const RULES: &[Rule] = &[
     Rule {
         id: "EXT-004",
         judge: ext004::judge,
+    },
+    Rule {
+        id: "EXT-005",
+        judge: ext005::judge,
     },
     Rule {
         id: "CON-008",
@@ -574,7 +594,7 @@ pub fn opt_in_rule_ids() -> &'static [&'static str] {
         "EFX-007", "CON-010", "REL-009", "TYP-002", "EXT-004", "COR-006", "API-008", "CON-012",
         "RDB-003", "SUP-021", "COR-012", "DOC-003", "PRF-006", "MOD-007", "EFX-005", "RDB-002",
         "OPS-002", "TYP-004", "ERR-007", "OPS-007", "ERR-002", "REL-002", "ERR-003", "ERR-005",
-        "SEC-001", "COR-002", "SUP-019",
+        "SEC-001", "COR-002", "SUP-019", "REL-006", "EXT-005", "DOC-007", "OPS-001",
     ]
 }
 
@@ -983,6 +1003,7 @@ const READS_ONLY: &[(&str, &[&str])] = &[
     ("CON-011", &["rust"]),
     ("EFX-007", &["rust"]),
     ("EFX-005", &["rust", "typescript"]),
+    ("REL-006", &["rust", "typescript"]),
     ("REL-009", &["rust"]),
     ("TYP-001", &["rust"]),
     ("TYP-002", &["rust"]),
@@ -990,6 +1011,7 @@ const READS_ONLY: &[(&str, &[&str])] = &[
     ("COR-006", &["rust"]),
     ("SEC-012", &["rust"]),
     ("EXT-004", &["rust"]),
+    ("EXT-005", &["typescript", "python"]),
     ("CON-008", &["rust"]),
     ("REL-001", &["rust"]),
     ("ERR-011", &["rust"]),
@@ -1017,6 +1039,8 @@ const PROVEN: &[&str] = &[
     "DOC-005",
     "DOC-003",
     "MOD-007",
+    "DOC-007",
+    "OPS-001",
     "DOC-009",
     "WSP-001",
     "WSP-003",
@@ -1102,12 +1126,14 @@ const PROVEN: &[&str] = &[
     "CON-011",
     "EFX-007",
     "EFX-005",
+    "REL-006",
     "REL-009",
     "TYP-001",
     "TYP-002",
     "COR-006",
     "SEC-012",
     "EXT-004",
+    "EXT-005",
     "ERR-009",
     "SEC-008",
     "TST-004",
@@ -1323,9 +1349,9 @@ version = \"0.1.0\"
             "CON-010", "CON-011", "CON-012", "COR-001", "COR-003", "COR-006", "COR-007", "COR-012",
             "EFX-002", "EFX-005", "EFX-007", "ERR-002", "ERR-004", "ERR-007", "ERR-009", "ERR-011",
             "EXT-001", "EXT-002", "EXT-003", "EXT-004", "EXT-007", "GOV-010", "OPS-002", "PRF-003",
-            "PRF-005", "RDB-002", "RDB-003", "RDB-004", "RDB-007", "REL-001", "REL-002", "REL-009",
-            "SEC-004", "SEC-005", "SEC-012", "TST-003", "TST-004", "TST-006", "TST-009", "TYP-001",
-            "TYP-002", "TYP-004", "TYP-005", "TYP-007",
+            "PRF-005", "RDB-002", "RDB-003", "RDB-004", "RDB-007", "REL-001", "REL-002", "REL-006",
+            "REL-009", "SEC-004", "SEC-005", "SEC-012", "TST-003", "TST-004", "TST-006", "TST-009",
+            "TYP-001", "TYP-002", "TYP-004", "TYP-005", "TYP-007",
         ];
         for id in EXPECTED {
             assert!(

@@ -28,6 +28,7 @@
 use super::conflict_marker::SKIPPED;
 use super::{RepoView, Verdict};
 use crate::finding::{Confidence, Finding, Location, Severity};
+use std::collections::BTreeMap;
 
 const ID: &str = crate::rule_id::EFX_003;
 
@@ -173,7 +174,16 @@ fn name_after(rest: &str) -> Option<&str> {
 
 /// The 1-based line of the first named read of a non-platform variable in `text`, if the file is a source file that can have one.
 fn first_read(path: &str, text: &str) -> Option<u32> {
-    let reads = reads_for(path)?;
+    named_reads(path, text).first().map(|(line, _)| *line)
+}
+
+/// Every named read of a non-platform variable in `text`, in order: the 1-based line, and the variable's name when the source
+/// spells it out (a quoted literal, or `process.env.NAME`).
+fn named_reads<'a>(path: &str, text: &'a str) -> Vec<(u32, Option<&'a str>)> {
+    let mut all = Vec::new();
+    let Some(reads) = reads_for(path) else {
+        return all;
+    };
     let is_rust = path.ends_with(".rs");
     let is_python = path.ends_with(".py");
     let mut docstring: Option<&str> = None;
@@ -202,7 +212,7 @@ fn first_read(path: &str, text: &str) -> Option<u32> {
             }
         }
         if is_rust && trimmed.starts_with("#[cfg(test)]") {
-            return None;
+            break;
         }
         if is_comment(trimmed) {
             continue;
@@ -215,18 +225,24 @@ fn first_read(path: &str, text: &str) -> Option<u32> {
                 if in_string(line, at) {
                     continue;
                 }
-                let name = name_after(&line[from..]);
+                let rest = &line[from..];
+                let name = name_after(rest);
                 if name.is_some_and(|n| PLATFORM.contains(&n) || n.starts_with("XDG_")) {
                     continue;
                 }
-                return Some(u32::try_from(i + 1).unwrap_or(u32::MAX));
+                let spelled = read.ends_with('.') || rest.starts_with(['"', '\'']);
+                all.push((
+                    u32::try_from(i + 1).unwrap_or(u32::MAX),
+                    name.filter(|_| spelled),
+                ));
             }
         }
     }
-    None
+    all
 }
 
-pub(super) fn judge(view: &RepoView) -> Verdict {
+/// The tracked, first-party source files that may read the environment, with their text.
+fn sources(view: &RepoView) -> Vec<(String, String)> {
     let candidates = view.paths_matching(PREFILTER);
     let everything;
     let paths: Vec<&String> = match &candidates {
@@ -236,8 +252,7 @@ pub(super) fn judge(view: &RepoView) -> Verdict {
             everything.iter().collect()
         }
     };
-    let mut readers: Vec<(String, u32)> = Vec::new();
-    let mut read = 0usize;
+    let mut found = Vec::new();
     for path in paths {
         if skipped(path) || is_dev_path(path) || reads_for(path).is_none() {
             continue;
@@ -248,12 +263,35 @@ pub(super) fn judge(view: &RepoView) -> Verdict {
         if text.len() > MAX_BYTES || text.contains('\0') {
             continue;
         }
-        read += 1;
-        if let Some(line) = first_read(path, &text) {
-            readers.push((path.clone(), line));
+        found.push((path.clone(), text));
+    }
+    found.sort();
+    found
+}
+
+/// Every place each spelled-out variable is read, by variable: `(path, line)` in path order.
+pub(super) fn reads_by_variable(view: &RepoView) -> BTreeMap<String, Vec<(String, u32)>> {
+    let mut by_name: BTreeMap<String, Vec<(String, u32)>> = BTreeMap::new();
+    for (path, text) in sources(view) {
+        for (line, name) in named_reads(&path, &text) {
+            if let Some(name) = name {
+                by_name
+                    .entry(name.to_string())
+                    .or_default()
+                    .push((path.clone(), line));
+            }
         }
     }
-    readers.sort();
+    by_name
+}
+
+pub(super) fn judge(view: &RepoView) -> Verdict {
+    let sources = sources(view);
+    let read = sources.len();
+    let readers: Vec<(String, u32)> = sources
+        .iter()
+        .filter_map(|(path, text)| Some((path.clone(), first_read(path, text)?)))
+        .collect();
     if readers.len() < THRESHOLD {
         return Verdict::Findings(Vec::new());
     }

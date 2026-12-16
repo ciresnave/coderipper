@@ -119,6 +119,7 @@ confidence_class = "medium"
 kb_refs = []
 remediation = "Prefer composition, seal or finalize classes not designed for extension, and make shared state private."
 related = ["EXT-007"]
+checked_today = "Tracked TypeScript and Python source outside tests, fixtures and vendored or development directories, parsed with tree-sitter: a class with more than three ancestors declared in the repository (bare base names only, followed within the file or through an import; one finding per chain, at the first class past the limit), and an exported TypeScript class with a protected field that is not readonly. Not judged: subclassing across module borders, Python attributes, JavaScript, dotted bases and bases from other packages. One finding per case, Low severity, Medium confidence; opt-in (check EXT-005)."
 lifecycle = "experimental"
 
 [rule.applicability]

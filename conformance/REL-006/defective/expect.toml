@@ -1,0 +1,11 @@
+# The seeded defect: a server start with no shutdown handling, in each language (line 2 of both).
+
+[[expect]]
+rule = "REL-006"
+file = "src/main.rs"
+line = 2
+
+[[expect]]
+rule = "REL-006"
+file = "src/server.ts"
+line = 2
