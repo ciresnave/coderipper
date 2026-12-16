@@ -36,7 +36,8 @@ use std::process::Command;
 use std::sync::{Mutex, Once, OnceLock};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
-/// The directory under the system drive's root that is the default cache root on Windows (a short path: see [`config_from_env`]).
+/// The directory under the system drive's root that is the default cache root on Windows (a short path: see `config_from_env`).
+#[cfg(any(feature = "cli", test))]
 const SHORT_DIR: &str = "crc";
 /// A cache root contains this file. Pruning refuses a directory without it.
 pub(crate) const MARKER: &str = ".coderipper-cache";
@@ -149,8 +150,11 @@ pub(crate) fn config_from_env(get: &dyn Fn(&str) -> Option<String>) -> Option<Ca
         // Windows: the root of the system drive, not `%LOCALAPPDATA%\coderipper\build` (about 50 characters, repeated in every `-L` and
         // `--extern` flag of every `rustc` command line). A crate with many dependencies then passes Windows' 32,767-character limit
         // and a wrapper such as sccache fails with `os error 206`. Only when the drive is known; else the old place.
-        let short =
-            PathBuf::from(format!("{}\\", drive.trim_end_matches(['\\', '/']))).join(SHORT_DIR);
+        // Spelled with a backslash, not `join`: this is a Windows path whatever host reads it.
+        let short = PathBuf::from(format!(
+            "{}\\{SHORT_DIR}",
+            drive.trim_end_matches(['\\', '/'])
+        ));
         if short.as_os_str().len() < base.len() {
             short
         } else {
