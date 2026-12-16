@@ -1328,7 +1328,11 @@ coderipper: {} rule(s) COULD NOT RUN, which is not \"no findings\": {}",
                 );
                 // A rule that ran clean has no row above, so name it here: absence needs a positive control.
                 let clean = ran_clean_ids(&result.outcomes);
-                println!("  rules that ran and found nothing ({}): {}", clean.len(), clean.join(", "));
+                println!(
+                    "  rules that ran and found nothing ({}): {}",
+                    clean.len(),
+                    clean.join(", ")
+                );
             }
         }
         MessageFormat::Short => {
