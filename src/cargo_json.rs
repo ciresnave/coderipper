@@ -102,10 +102,31 @@ fn keep_ends(stderr: &[u8]) -> String {
     if stderr.len() <= STDERR_HEAD_BYTES + STDERR_TAIL_BYTES {
         return String::from_utf8_lossy(stderr).into_owned();
     }
-    let head = String::from_utf8_lossy(&stderr[..STDERR_HEAD_BYTES]);
-    let tail = String::from_utf8_lossy(&stderr[stderr.len() - STDERR_TAIL_BYTES..]);
+    // A failed `rustc` (or its wrapper) is written with its whole command line, 30 KB or more on a big dependency tree: cut the cargo
+    // output at those lines first, or one command line fills the tail and the lines that say why (a wrapper's `os error 206`) are lost.
+    let text = String::from_utf8_lossy(stderr);
+    let shrunk: String = text
+        .lines()
+        .map(|l| {
+            if l.len() > HUGE_LINE_BYTES {
+                squeeze_to(l, 300, 300)
+            } else {
+                l.to_string()
+            }
+        })
+        .collect::<Vec<_>>()
+        .join("\n");
+    let bytes = shrunk.as_bytes();
+    if bytes.len() <= STDERR_HEAD_BYTES + STDERR_TAIL_BYTES {
+        return shrunk;
+    }
+    let head = String::from_utf8_lossy(&bytes[..STDERR_HEAD_BYTES]);
+    let tail = String::from_utf8_lossy(&bytes[bytes.len() - STDERR_TAIL_BYTES..]);
     format!("{head}\n[... cargo's stderr cut here ...]\n{tail}")
 }
+
+/// A stderr line this long is a command line, not a message: [`keep_ends`] keeps only its two ends.
+const HUGE_LINE_BYTES: usize = 2000;
 
 /// `c` is a control character, or one that reorders or hides the text around it (bidi overrides and isolates).
 fn is_unsafe_char(c: char) -> bool {
@@ -152,6 +173,30 @@ fn without_ansi(text: &str) -> String {
     out
 }
 
+/// The longest line of cargo's stderr kept whole. A failed `rustc` is reported with its whole command line (hundreds of `-L` flags
+/// on a big dependency tree), and the reason (`(exit code: ...)`, an OS error) is at its END: the cause must not be the first
+/// 400 characters of flags.
+const LONG_LINE: usize = 300;
+
+/// `line` as it is, or, when longer than [`LONG_LINE`], its first 100 and last 150 characters around ` ... `.
+fn squeeze(line: &str) -> String {
+    if line.chars().count() <= LONG_LINE {
+        return line.to_string();
+    }
+    squeeze_to(line, 100, 150)
+}
+
+/// The first `head` and last `tail` characters of `line` around ` ... `.
+fn squeeze_to(line: &str, head: usize, tail: usize) -> String {
+    let n = line.chars().count();
+    if n <= head + tail {
+        return line.to_string();
+    }
+    let first: String = line.chars().take(head).collect();
+    let last: String = line.chars().skip(n - tail).collect();
+    format!("{first} ... {last}")
+}
+
 /// What cargo's own stderr says went wrong: its first `error:` line, then the first two lines of the `--- stderr` block that
 /// FOLLOWS it (a failed build script: a `-sys` crate says there what it could not find) or, when there is none, the last line after
 /// the final `Caused by:` (a registry or process failure's root cause). Falls back to the last line it wrote.
@@ -162,9 +207,28 @@ fn cargo_cause(stderr: &str) -> String {
             return sentence;
         }
     }
-    let lines: Vec<&str> = plain.lines().map(str::trim).collect();
+    // Cargo's trailer when one job fails ("build failed, waiting for other jobs to finish...") says nothing about why; it is never the
+    // cause, and as the last line it must not stand in for one.
+    let squeezed: Vec<String> = plain
+        .lines()
+        .map(str::trim)
+        .filter(|l| !l.contains("build failed, waiting for other jobs to finish"))
+        .map(squeeze)
+        .collect();
+    let lines: Vec<&str> = squeezed.iter().map(String::as_str).collect();
     let mut parts: Vec<&str> = Vec::new();
     let error_at = lines.iter().position(|l| l.starts_with("error:"));
+    // A failure to start a process (a wrapper such as sccache, a linker) is said on a line of its own, not on cargo's `error:` line:
+    // the OS's words ("... (os error 206)") are the reason, and on Windows 206 is a command line over its length limit. It outranks
+    // the command line cargo then prints (what ran says nothing about why it did not).
+    if let Some(os) = lines.iter().rev().find(|l| l.contains("(os error ")) {
+        let mut said: Vec<&str> = error_at.map(|at| lines[at]).into_iter().collect();
+        said.push(os);
+        if os.contains("(os error 206)") {
+            said.push("(the command line is too long: set CODERIPPER_CACHE_DIR to a short path such as C:\\cb)");
+        }
+        return one_line(&said.join(" | "));
+    }
     if let Some(at) = error_at {
         parts.push(lines[at]);
     }
@@ -1138,6 +1202,79 @@ collect2: error: ld returned 1 exit status"
         let cause = out.failure_cause();
         assert!(cause.contains("cannot find -lblis-mt"), "{cause}");
         assert!(!cause.contains("\"cc\""), "{cause}");
+    }
+
+    #[test]
+    fn cargos_waiting_for_other_jobs_trailer_is_never_the_cause() {
+        let out = |stderr: &str| BuildOutput {
+            diagnostics: vec![],
+            success: false,
+            stderr_tail: stderr.into(),
+            units: vec![],
+            built_roots: vec![],
+            executables: vec![],
+            cache_note: None,
+        };
+        // the trailer is the last line: the real cause before it is what is said
+        let cause = out(
+            "   Compiling a v0.1.0\nthread 'main' panicked at build.rs:3: no gtk\nwarning: build failed, waiting for other jobs to finish...\n",
+        )
+        .failure_cause();
+        assert!(cause.contains("no gtk"), "{cause}");
+        assert!(!cause.contains("waiting for other jobs"), "{cause}");
+        // the trailer in the `error:` form is not taken for the first error either
+        let cause = out(
+            "error: build failed, waiting for other jobs to finish...\nerror: could not compile `a` (lib) due to 1 previous error\n",
+        )
+        .failure_cause();
+        assert!(cause.contains("could not compile"), "{cause}");
+        // only the trailer: no invented cause
+        let cause =
+            out("warning: build failed, waiting for other jobs to finish...\n").failure_cause();
+        assert!(cause.contains("wrote nothing"), "{cause}");
+    }
+
+    #[test]
+    fn a_very_long_rustc_command_line_keeps_its_end_where_the_reason_is() {
+        let flags = " -L dependency=C:\\x\\y\\z".repeat(2000);
+        let stderr = format!(
+            "error: could not compile `a` (bin \"a\")\n\nCaused by:\n  process didn't exit successfully: `rustc --crate-name a{flags}` (exit code: 0xc0000135)\nwarning: build failed, waiting for other jobs to finish...\n"
+        );
+        let out = BuildOutput {
+            diagnostics: vec![],
+            success: false,
+            stderr_tail: stderr,
+            units: vec![],
+            built_roots: vec![],
+            executables: vec![],
+            cache_note: None,
+        };
+        let cause = out.failure_cause();
+        assert!(cause.contains("could not compile"), "{cause}");
+        assert!(cause.contains("exit code: 0xc0000135"), "{cause}");
+        assert!(cause.chars().count() < 460, "{}", cause.chars().count());
+    }
+
+    #[test]
+    fn a_wrappers_os_error_survives_a_huge_command_line_and_names_the_remedy() {
+        let flags = " \"-L\" \"native=C:\\\\x\\\\y\"".repeat(3000);
+        let stderr = format!(
+            "   Compiling a v0.1.0\nsccache: error: failed to spawn Command {{ std: \"rustc\"{flags} }}\nsccache: caused by: The filename or extension is too long. (os error 206)\nerror: could not compile `a` (lib)\n\nCaused by:\n  process didn't exit successfully: `sccache rustc{flags}` (exit code: 0xfffffffe)\nwarning: build failed, waiting for other jobs to finish...\n"
+        );
+        let kept = keep_ends(stderr.as_bytes());
+        assert!(kept.contains("(os error 206)"), "the reason was cut");
+        let out = BuildOutput {
+            diagnostics: vec![],
+            success: false,
+            stderr_tail: kept,
+            units: vec![],
+            built_roots: vec![],
+            executables: vec![],
+            cache_note: None,
+        };
+        let cause = out.failure_cause();
+        assert!(cause.contains("os error 206"), "{cause}");
+        assert!(cause.contains("CODERIPPER_CACHE_DIR"), "{cause}");
     }
 
     #[test]

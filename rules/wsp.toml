@@ -305,10 +305,10 @@ scopes = ["first_party"]
 
 [[rule]]
 id = "WSP-013"
-title = "A tracked patent sweep record covers the version line the project releases"
+title = "A repository that could be published tracks no patent sweep record"
 domain = "WSP"
-statement = "Where a repository whose root manifest declares a publishable version tracks docs/PATENT-SWEEP.md, the record is a sweep and names a version in the same version line as the manifest's."
-rationale = "A patent that plainly overlaps what a project does is cheap to find before a release and expensive to find after. The record is the proof that someone looked, at which version, and what they found; a sweep of an earlier line says nothing about a new mechanism."
+statement = "A repository whose root manifest declares a publishable version tracks no docs/PATENT-SWEEP.md (or root PATENT-SWEEP.md): patent numbers, sweeps and readings are kept in the portfolio's private records, not in a repository that may be public."
+rationale = "A sweep record names patents and the reading of their claims; published with the code it hands a reader the very analysis that was meant to stay private. CireSnave (2026-12-13, board 635 A) decided that patent records are private and are deleted from a public repository."
 evidence_tiers = ["V0"]
 evidence_strength = "C"
 contested = false
@@ -320,10 +320,10 @@ default_severity = "medium"
 confidence_class = "high"
 kb_refs = []
 aliases = ["patent-sweep-record"]
-remediation = "Run the patent sweep (PATENT-SWEEP-PROCESS.md): list the project's ideas, search patent sources with recorded queries, read the closest hits claim by claim, and record the result, naming the version it covers, where the project keeps such records; a tracked record is docs/PATENT-SWEEP.md. A project that will never be released opts out with an [[allow]] entry and a reason."
+remediation = "Move the record to a private location (the portfolio keeps them in C:/Projects/patent-records/<repo>/), delete docs/PATENT-SWEEP.md in an ordinary change with a neutral commit message, and do not rewrite history. A repository that is private on purpose opts out with an [[allow]] entry and a reason."
 related = ["WSP-012"]
 lifecycle = "experimental"
-checked_today = "The root Cargo.toml ([package] version, else [workspace.package] version, unless publish = false) or package.json (version, unless private): a tracked docs/PATENT-SWEEP.md must name a version token in the manifest's version line (0.9 for 0.9.x before 1.0, the major after). Not judged: a repository that tracks no record (not applicable: records may be kept outside it), whether the sweep was good, whether the project has been published, manifests below the root, pyproject.toml."
+checked_today = "The root Cargo.toml ([package] version, else [workspace.package] version, unless publish = false) or package.json (version, unless private): a tracked docs/PATENT-SWEEP.md or root PATENT-SWEEP.md is a finding, whatever it holds. Not judged: whether the repository is public (a publishable manifest stands in for it), patent numbers in other files, manifests below the root, pyproject.toml."
 
 [rule.applicability]
 languages = ["any"]

@@ -93,6 +93,31 @@ fn the_config_honours_the_override_and_the_defaults_are_never_in_a_project() {
 }
 
 #[test]
+fn on_windows_the_default_root_is_short_and_an_override_still_wins() {
+    const LOCAL: &str = "C:\\Users\\someone\\AppData\\Local";
+    let get = lookup(&[("LOCALAPPDATA", LOCAL), ("SystemDrive", "C:")]);
+    assert_eq!(
+        config_from_env(&get).unwrap().root,
+        PathBuf::from("C:\\crc")
+    );
+    let get = lookup(&[
+        ("LOCALAPPDATA", LOCAL),
+        ("SystemDrive", "C:"),
+        ("CODERIPPER_CACHE_DIR", "D:\\mine"),
+    ]);
+    assert_eq!(
+        config_from_env(&get).unwrap().root,
+        PathBuf::from("D:\\mine")
+    );
+    // no drive known: the old place
+    let get = lookup(&[("LOCALAPPDATA", LOCAL)]);
+    assert_eq!(
+        config_from_env(&get).unwrap().root,
+        PathBuf::from(LOCAL).join("coderipper").join("build")
+    );
+}
+
+#[test]
 fn the_cache_can_be_switched_off_and_its_limits_have_defaults() {
     let off = lookup(&[("CODERIPPER_CACHE", "off"), ("CODERIPPER_CACHE_DIR", "/c")]);
     assert!(config_from_env(&off).is_none());

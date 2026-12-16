@@ -8,7 +8,8 @@
 //! live. (An in-repo path crate is rebuilt in every new worktree, because its checkout is newer than the artifact.
 //! That limit is stated in the source repository's workspace-flag plan.)
 //!
-//! **Where it lives:** `CODERIPPER_CACHE_DIR`, else `%LOCALAPPDATA%\coderipper\build`, else
+//! **Where it lives:** `CODERIPPER_CACHE_DIR`, else on Windows `%SystemDrive%\crc` (short on purpose: a long path makes the `rustc`
+//! command line of a crate with many dependencies exceed Windows' limit), else `%LOCALAPPDATA%\coderipper\build`, else
 //! `$XDG_CACHE_HOME/coderipper/build`, else `~/.cache/coderipper/build`. Never a project's `target/` (that carries
 //! cargo's build-directory lock, which another tool may be waiting on) and never inside the repository analysed.
 //! One directory per *toolchain* and per *source repository*: `<root>/<toolchain>/<repository>/`.
@@ -35,6 +36,9 @@ use std::process::Command;
 use std::sync::{Mutex, Once, OnceLock};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
+/// The directory under the system drive's root that is the default cache root on Windows (a short path: see `config_from_env`).
+#[cfg(any(feature = "cli", test))]
+const SHORT_DIR: &str = "crc";
 /// A cache root contains this file. Pruning refuses a directory without it.
 pub(crate) const MARKER: &str = ".coderipper-cache";
 const LOCK_FILE: &str = ".coderipper.lock";
@@ -142,6 +146,20 @@ pub(crate) fn config_from_env(get: &dyn Fn(&str) -> Option<String>) -> Option<Ca
     let under = |base: String| PathBuf::from(base).join("coderipper").join("build");
     let root = if let Some(dir) = present("CODERIPPER_CACHE_DIR") {
         PathBuf::from(dir)
+    } else if let (Some(base), Some(drive)) = (present("LOCALAPPDATA"), present("SystemDrive")) {
+        // Windows: the root of the system drive, not `%LOCALAPPDATA%\coderipper\build` (about 50 characters, repeated in every `-L` and
+        // `--extern` flag of every `rustc` command line). A crate with many dependencies then passes Windows' 32,767-character limit
+        // and a wrapper such as sccache fails with `os error 206`. Only when the drive is known; else the old place.
+        // Spelled with a backslash, not `join`: this is a Windows path whatever host reads it.
+        let short = PathBuf::from(format!(
+            "{}\\{SHORT_DIR}",
+            drive.trim_end_matches(['\\', '/'])
+        ));
+        if short.as_os_str().len() < base.len() {
+            short
+        } else {
+            under(base)
+        }
     } else if let Some(base) = present("LOCALAPPDATA") {
         under(base)
     } else if let Some(base) = present("XDG_CACHE_HOME") {
