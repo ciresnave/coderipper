@@ -1326,6 +1326,13 @@ coderipper: {} rule(s) COULD NOT RUN, which is not \"no findings\": {}",
                     &crate::rule_summary::rows(&result),
                     result.errors.len(),
                 );
+                // A rule that ran clean has no row above, so name it here: absence needs a positive control.
+                let clean = ran_clean_ids(&result.outcomes);
+                println!(
+                    "  rules that ran and found nothing ({}): {}",
+                    clean.len(),
+                    clean.join(", ")
+                );
             }
         }
         MessageFormat::Short => {
@@ -1429,6 +1436,18 @@ coderipper: {} rule(s) COULD NOT RUN, which is not \"no findings\": {}",
         );
     }
     Ok(code)
+}
+
+/// The ids of the rules that ran to a clean verdict, sorted, once each: the positive control for a rule with no finding.
+fn ran_clean_ids(outcomes: &[crate::coverage::RuleRun]) -> Vec<&str> {
+    let mut ids: Vec<&str> = outcomes
+        .iter()
+        .filter(|r| matches!(r.outcome, crate::coverage::RunOutcome::Clean))
+        .map(|r| r.rule.as_str())
+        .collect();
+    ids.sort_unstable();
+    ids.dedup();
+    ids
 }
 
 /// The ids of the rules that did not run to a verdict, sorted: a rule that failed is not a rule that found nothing.

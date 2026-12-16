@@ -6,6 +6,12 @@ to crates.io on 2026-10-12** (the PM read `yanked=false` back); crates.io also l
 yanked (read from the registry API on 2026-10-14), though their entries below still say "proposed"; 0.3.0 - 0.6.2 were not published, and none of these is
 recorded here as tagged on GitHub: the earlier ones are the versions of `main` at each merge.
 
+## 0.52.3 - 2026-12-16 (proposed, Additive)
+
+**`--summary` names the rules that ran and found nothing, and WSP-011 names its token.** A clean rule has no row in `--summary`, so a consumer could not tell a rule that ran from one that never did; the human summary now ends with the sorted ids of the rules that ran clean. WSP-011's Info finding (settings unverifiable) now says the token is the account `gh` has active (GH_TOKEN/GITHUB_TOKEN override) and the missing permission is repository admin (Administration: read). Reported by configurant against 0.52.0.
+
+— lane: coderipper
+
 ## 0.52.2 - 2026-12-16 (proposed, additive)
 
 **DOC-007 is built, and it is opt-in** (runs when named: `coderipper check DOC-007`). It reports a plain arrow in a Mermaid flowchart between two packages of the repository (Cargo or npm) when neither depends on the other and the same diagram draws at least one real dependency.
