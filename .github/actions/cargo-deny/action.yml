@@ -1,0 +1,96 @@
+# SPDX-License-Identifier: MIT OR Apache-2.0
+name: cargo-deny (checksummed release binary)
+description: >-
+  Runs cargo-deny from the publisher's own release binary, checked against a pinned SHA-256, instead of the EmbarkStudios Docker
+  image (pulled from Docker Hub, which throttles). Same inputs as EmbarkStudios/cargo-deny-action that the portfolio uses.
+  cargo-deny is MIT OR Apache-2.0 (https://github.com/EmbarkStudios/cargo-deny); the archive hashes below are the ones in the
+  publisher's .sha256 file beside each asset, as recorded in CodeRipper's src/tools/tools.lock (read 2026-12-13).
+
+inputs:
+  command:
+    description: The cargo-deny command and its checks, as the Docker action takes them.
+    default: check
+  arguments:
+    description: Extra arguments after the command (for example --all-features).
+    default: ""
+  manifest-path:
+    description: The Cargo.toml to check.
+    default: ./Cargo.toml
+  log-level:
+    description: cargo-deny's log level.
+    default: warn
+
+runs:
+  using: composite
+  steps:
+    - name: Pick the pinned release for this runner
+      id: pick
+      shell: bash
+      run: |
+        set -euo pipefail
+        version=0.20.2
+        case "$RUNNER_OS-$RUNNER_ARCH" in
+          Linux-X64)
+            target=x86_64-unknown-linux-musl
+            sha=9f12ed4c49936e09b48bf862b595cde2fe64fcbd9d74dfacac6131ca824c8d5f ;;
+          Linux-ARM64)
+            target=aarch64-unknown-linux-musl
+            sha=995c82be0defc7a025cae49a2aa2644ce8245c9a3318fc4103907c6a285e8c7d ;;
+          *)
+            echo "::error::no pinned cargo-deny $version for $RUNNER_OS-$RUNNER_ARCH (Linux x64 and arm64 are pinned); add its hash from the publisher's .sha256 file before using this runner"
+            exit 1 ;;
+        esac
+        {
+          echo "version=$version"
+          echo "target=$target"
+          echo "sha=$sha"
+        } >> "$GITHUB_OUTPUT"
+
+    # Keyed by the version and the archive hash, so a changed pin is a miss; a cached file is hashed again before it is used.
+    - name: Cache the archive
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ runner.temp }}/cargo-deny-archive
+        key: cargo-deny-${{ steps.pick.outputs.version }}-${{ steps.pick.outputs.sha }}
+
+    - name: Install cargo-deny (SHA-256 checked)
+      shell: bash
+      env:
+        VERSION: ${{ steps.pick.outputs.version }}
+        TARGET: ${{ steps.pick.outputs.target }}
+        SHA: ${{ steps.pick.outputs.sha }}
+      run: |
+        set -euo pipefail
+        dir="$RUNNER_TEMP/cargo-deny-archive"
+        mkdir -p "$dir"
+        name="cargo-deny-$VERSION-$TARGET"
+        archive="$dir/$name.tar.gz"
+        ok() { [ -f "$archive" ] && [ "$(sha256sum "$archive" | cut -d' ' -f1)" = "$SHA" ]; }
+        if ! ok; then
+          rm -f "$archive"
+          curl --fail --silent --show-error --location --retry 5 --retry-all-errors \
+            --output "$archive" "https://github.com/EmbarkStudios/cargo-deny/releases/download/$VERSION/$name.tar.gz"
+        fi
+        if ! ok; then
+          echo "::error::the cargo-deny $VERSION archive for $TARGET does not match the pinned SHA-256 $SHA"
+          exit 1
+        fi
+        bin="$RUNNER_TEMP/cargo-deny-bin"
+        mkdir -p "$bin"
+        tar -xzf "$archive" -C "$bin" --strip-components=1 "$name/cargo-deny"
+        chmod +x "$bin/cargo-deny"
+        echo "$bin" >> "$GITHUB_PATH"
+
+    - name: cargo deny
+      shell: bash
+      env:
+        MANIFEST: ${{ inputs.manifest-path }}
+        LOG_LEVEL: ${{ inputs.log-level }}
+        COMMAND: ${{ inputs.command }}
+        ARGUMENTS: ${{ inputs.arguments }}
+      run: |
+        set -euo pipefail
+        cargo-deny --version
+        # The command and arguments are words, as the Docker action takes them (`check advisories licenses`, `--all-features`).
+        # shellcheck disable=SC2086
+        cargo-deny --manifest-path "$MANIFEST" --log-level "$LOG_LEVEL" $COMMAND $ARGUMENTS
