@@ -118,6 +118,9 @@ fn depends_on(graph: &Graph, from: &str, to: &str) -> bool {
     false
 }
 
+/// An open code fence and, for a Mermaid one, the lines read so far.
+type OpenFence<'a> = (&'a str, Option<Vec<(u32, String)>>);
+
 /// The Mermaid sources in a file, each as `(line number, text)` pairs.
 fn blocks(path: &str, text: &str) -> Vec<Vec<(u32, String)>> {
     let numbered = (1u32..).zip(text.lines());
@@ -126,7 +129,7 @@ fn blocks(path: &str, text: &str) -> Vec<Vec<(u32, String)>> {
     }
     let mut found = Vec::new();
     // The fence that opened the current block, and its lines when it is a Mermaid block.
-    let mut open: Option<(&str, Option<Vec<(u32, String)>>)> = None;
+    let mut open: Option<OpenFence> = None;
     for (number, line) in numbered {
         let trimmed = line.trim_start();
         match &mut open {
