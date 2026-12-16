@@ -57,6 +57,20 @@ fn the_human_summary_counts_findings_per_rule() {
 }
 
 #[test]
+fn the_human_summary_names_the_rules_that_ran_and_found_nothing() {
+    // WSP-001 finds something here, so it has a row; the line below names the rules that ran clean, which have none.
+    let out = run(&project(), &["--summary"]).output().unwrap();
+    let text = String::from_utf8(out.stdout).unwrap();
+    let line = text
+        .lines()
+        .find(|l| l.contains("rules that ran and found nothing ("))
+        .unwrap_or_else(|| panic!("no clean-rules line in: {text}"));
+    let (_, ids) = line.split_once("): ").expect("ids follow the count");
+    assert!(ids.split(", ").count() > 1, "{line}");
+    assert!(!ids.split(", ").any(|id| id == "WSP-001"), "{line}");
+}
+
+#[test]
 fn the_json_summary_is_one_line_before_the_final_summary_with_stable_fields() {
     let out = run(&project(), &["--summary", "--message-format", "json"])
         .output()

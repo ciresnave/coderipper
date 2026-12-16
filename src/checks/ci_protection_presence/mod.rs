@@ -418,7 +418,7 @@ impl CiProtectionPresenceCheck {
                         "{canonical}: the default branch `{branch}`'s protection settings are unverifiable with this token"
                     ),
                     format!(
-                        "GET {path} answered {e}: it needs admin on the repository, and a 403 or 404 there is a permission wall,                          not a statement that protection is off. The required-checks presence was read from the branch document                          and is judged above; enforce_admins, force-push and deletion were NOT checked. Read it with an admin token."
+                        "GET {path} answered {e}: it needs admin on the repository, and a 403 or 404 there is a permission wall,                          not a statement that protection is off. The required-checks presence was read from the branch document                          and is judged above; enforce_admins, force-push and deletion were NOT checked. Read it with an admin token. The token is the account `gh` has active (`gh auth status` names it; GH_TOKEN or GITHUB_TOKEN in the environment overrides it), and the missing permission is repository admin (Administration: read)."
                     ),
                     format!("GET repos/{slug}/branches/{branch} answered with its `protection` object, so the token could read the branch"),
                 ));
