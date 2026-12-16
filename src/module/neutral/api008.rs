@@ -103,8 +103,13 @@ fn dependencies(manifest: &str, root_manifest: Option<&str>) -> BTreeSet<String>
     out
 }
 
-/// `use` imports of a file: the name an import introduces, and the first segment it comes from.
-fn collect_uses(tree: &UseTree, root: Option<String>, out: &mut BTreeMap<String, String>) {
+/// `use` imports of a file: the name an import introduces, with the first segment it comes from and the name it has there (they
+/// differ under `as`).
+fn collect_uses(
+    tree: &UseTree,
+    root: Option<String>,
+    out: &mut BTreeMap<String, (String, String)>,
+) {
     match tree {
         UseTree::Path(p) => {
             let r = root.unwrap_or_else(|| p.ident.to_string());
@@ -115,16 +120,16 @@ fn collect_uses(tree: &UseTree, root: Option<String>, out: &mut BTreeMap<String,
             match root {
                 Some(r) => {
                     let key = if name == "self" { r.clone() } else { name };
-                    out.insert(key, r);
+                    out.insert(key.clone(), (r, key));
                 }
                 None => {
-                    out.insert(name.clone(), name);
+                    out.insert(name.clone(), (name.clone(), name));
                 }
             }
         }
         UseTree::Rename(rn) => {
             let r = root.unwrap_or_else(|| rn.ident.to_string());
-            out.insert(rn.rename.to_string(), r);
+            out.insert(rn.rename.to_string(), (r, rn.ident.to_string()));
         }
         UseTree::Group(g) => {
             for t in &g.items {
@@ -135,34 +140,54 @@ fn collect_uses(tree: &UseTree, root: Option<String>, out: &mut BTreeMap<String,
     }
 }
 
+/// A dependency (hyphens read as underscores) and the name of one of its types.
+type Named = (String, String);
+
 struct Scan<'a> {
     deps: &'a BTreeSet<String>,
-    uses: BTreeMap<String, String>,
+    uses: BTreeMap<String, (String, String)>,
     local: BTreeSet<String>,
     path: String,
     in_test: bool,
+    /// The `(dependency, type)` pairs the repository declared on purpose: not sites.
+    allowed: &'a BTreeSet<Named>,
+    /// How many sites the declaration kept out of the findings.
+    allowed_sites: usize,
     /// dependency -> sites
     found: BTreeMap<String, Vec<Site>>,
 }
 
 impl Scan<'_> {
-    fn resolve(&self, first: &str, multi: bool, generics: &BTreeSet<String>) -> Option<String> {
+    /// The dependency a path starting with `first` names, and the name of the type: the last segment of a qualified path, or the
+    /// imported name (before any `as`) of a bare one.
+    fn resolve(
+        &self,
+        first: &str,
+        last: &str,
+        multi: bool,
+        generics: &BTreeSet<String>,
+    ) -> Option<Named> {
         if generics.contains(first) {
             return None;
         }
         if multi && self.deps.contains(first) && !self.local.contains(first) {
-            return Some(first.to_string());
+            return Some((first.to_string(), last.to_string()));
         }
         if self.local.contains(first) {
             return None;
         }
         match self.uses.get(first) {
-            Some(root) if self.deps.contains(root) => Some(root.clone()),
+            Some((root, _)) if multi && self.deps.contains(root) => {
+                Some((root.clone(), last.to_string()))
+            }
+            Some((root, original)) if self.deps.contains(root) => {
+                Some((root.clone(), original.clone()))
+            }
             _ => None,
         }
     }
 
-    fn type_roots(&self, ty: &Type, generics: &BTreeSet<String>, out: &mut Vec<String>) {
+    fn type_roots(&self, ty: &Type, generics: &BTreeSet<String>, out: &mut Vec<Named>) {
         match ty {
             Type::Path(p) => {
                 if let Some(q) = &p.qself {
@@ -199,7 +224,7 @@ impl Scan<'_> {
         &self,
         bounds: &syn::punctuated::Punctuated<TypeParamBound, syn::Token![+]>,
         generics: &BTreeSet<String>,
-        out: &mut Vec<String>,
+        out: &mut Vec<Named>,
     ) {
         for b in bounds {
             if let TypeParamBound::Trait(t) = b {
@@ -208,12 +233,15 @@ impl Scan<'_> {
         }
     }
 
-    fn path_roots(&self, path: &syn::Path, generics: &BTreeSet<String>, out: &mut Vec<String>) {
-        if let Some(first) = path.segments.first() {
-            if let Some(dep) =
-                self.resolve(&first.ident.to_string(), path.segments.len() > 1, generics)
-            {
-                out.push(dep);
+    fn path_roots(&self, path: &syn::Path, generics: &BTreeSet<String>, out: &mut Vec<Named>) {
+        if let (Some(first), Some(last)) = (path.segments.first(), path.segments.last()) {
+            if let Some(named) = self.resolve(
+                &first.ident.to_string(),
+                &last.ident.to_string(),
+                path.segments.len() > 1,
+                generics,
+            ) {
+                out.push(named);
             }
         }
         for seg in &path.segments {
@@ -250,7 +278,7 @@ impl Scan<'_> {
     }
 
     /// Bounds on the generics of an item count as part of its public signature.
-    fn generics_roots(&self, g: &syn::Generics, names: &BTreeSet<String>, out: &mut Vec<String>) {
+    fn generics_roots(&self, g: &syn::Generics, names: &BTreeSet<String>, out: &mut Vec<Named>) {
         for p in &g.params {
             if let GenericParam::Type(t) = p {
                 self.bounds(&t.bounds, names, out);
@@ -266,9 +294,13 @@ impl Scan<'_> {
         }
     }
 
-    fn record(&mut self, roots: Vec<String>, line: u32, item: String) {
+    fn record(&mut self, roots: Vec<Named>, line: u32, item: String) {
         let mut seen = BTreeSet::new();
-        for dep in roots {
+        for (dep, ty) in roots {
+            if self.allowed.contains(&(dep.clone(), ty)) {
+                self.allowed_sites += 1;
+                continue;
+            }
             if seen.insert(dep.clone()) {
                 self.found.entry(dep).or_default().push(Site {
                     path: self.path.clone(),
@@ -461,9 +493,9 @@ fn local_names(file: &syn::File) -> BTreeSet<String> {
     out
 }
 
-fn uses_of(file: &syn::File) -> BTreeMap<String, String> {
+fn uses_of(file: &syn::File) -> BTreeMap<String, (String, String)> {
     let mut out = BTreeMap::new();
-    fn walk(items: &[Item], out: &mut BTreeMap<String, String>) {
+    fn walk(items: &[Item], out: &mut BTreeMap<String, (String, String)>) {
         for it in items {
             match it {
                 Item::Use(u) => {
@@ -493,6 +525,32 @@ pub(super) fn judge(view: &RepoView) -> Verdict {
     let mut findings = Vec::new();
     let mut libs = 0usize;
     let root_manifest = view.read("Cargo.toml");
+    // The repository's own declaration of the third-party types its public API names on purpose (`[[api.allowed_external]]`).
+    let mut settings_note = None;
+    let allowed: BTreeSet<Named> = match view
+        .read(crate::config::FILE_NAME)
+        .map(|t| crate::config::api_settings(&t))
+    {
+        Some(Ok(Some(api))) => api
+            .allowed_external
+            .iter()
+            .flat_map(|e| {
+                let krate = e.krate.replace('-', "_");
+                e.types
+                    .iter()
+                    .map(move |t| (krate.clone(), t.trim().to_string()))
+            })
+            .collect(),
+        Some(Err(e)) => {
+            settings_note = Some(format!(
+                "{} could not be read, so no [[api.allowed_external]] entry was applied and every exposure is reported: {e}",
+                crate::config::FILE_NAME
+            ));
+            BTreeSet::new()
+        }
+        _ => BTreeSet::new(),
+    };
+    let mut allowed_sites = 0usize;
     let members: BTreeSet<String> = view
         .paths()
         .iter()
@@ -533,9 +591,12 @@ pub(super) fn judge(view: &RepoView) -> Verdict {
                 local: local_names(&s.file),
                 path: s.path.clone(),
                 in_test: false,
+                allowed: &allowed,
+                allowed_sites: 0,
                 found: BTreeMap::new(),
             };
             scan.visit_file(&s.file);
+            allowed_sites += scan.allowed_sites;
             for (dep, sites) in scan.found {
                 all.entry(dep).or_default().extend(sites);
             }
@@ -560,7 +621,7 @@ pub(super) fn judge(view: &RepoView) -> Verdict {
                         sites.len(),
                         first.item
                     ),
-                    "A public signature that names another library's type makes that library's breaking change yours. Wrap the type in one of your own, or keep it as a declared exception (an allowlist entry for this finding, with the reason).",
+                    "A public signature that names another library's type makes that library's breaking change yours. Wrap the type in one of your own, or declare it in the repository's `.coderipper.toml`: `[[api.allowed_external]]` with `crate`, `types` and a `reason`.",
                 )
                 .location(Location::new(first.path.as_str(), Some(first.line)))
                 .subject(format!("{subject_pkg}:{dep}"))
@@ -576,9 +637,18 @@ pub(super) fn judge(view: &RepoView) -> Verdict {
             "the repository tracks no Rust library package (no src/lib.rs outside tests, examples and vendored trees)".into(),
         );
     }
-    match unparsed_note(ID, &loaded.unparsed) {
-        Some(note) => Verdict::Noted(findings, vec![note]),
-        None => Verdict::Findings(findings),
+    let mut notes: Vec<String> = unparsed_note(ID, &loaded.unparsed).into_iter().collect();
+    notes.extend(settings_note);
+    if allowed_sites > 0 {
+        notes.push(format!(
+            "{ID}: {allowed_sites} public site(s) naming a third-party type were not reported because [[api.allowed_external]] in {} declares them",
+            crate::config::FILE_NAME
+        ));
+    }
+    if notes.is_empty() {
+        Verdict::Findings(findings)
+    } else {
+        Verdict::Noted(findings, notes)
     }
 }
 
@@ -606,6 +676,61 @@ mod tests {
         assert_eq!(f.len(), 1);
         let f = found("use serde_json::{Map, Value as V};\npub fn a(v: V) {}\n");
         assert_eq!(f.len(), 1);
+    }
+
+    fn judged_with(src: &str, config: &str) -> (Vec<Finding>, Vec<String>) {
+        match judge(&RepoView::from_files(&[
+            ("Cargo.toml", MANIFEST),
+            ("src/lib.rs", src),
+            (".coderipper.toml", config),
+        ])) {
+            Verdict::Findings(f) => (f, Vec::new()),
+            Verdict::Noted(f, n) => (f, n),
+            Verdict::NotApplicable(r) => panic!("not applicable: {r}"),
+        }
+    }
+
+    const ALLOW_VALUE: &str = "[[api.allowed_external]]\ncrate = \"serde-json\"\ntypes = [\"Value\"]\nreason = \"the wire format is JSON\"\n";
+
+    #[test]
+    fn a_declared_type_is_not_reported_and_the_note_counts_it() {
+        let src = "pub fn a() -> serde_json::Value { todo!() }\npub fn b(m: serde_json::Map<String, String>) {}\n";
+        let (f, notes) = judged_with(src, ALLOW_VALUE);
+        // `Value` is declared; `Map` of the same crate is not, so the dependency is still reported, once, at the one site left.
+        assert_eq!(f.len(), 1, "{f:?}");
+        assert!(f[0].summary.contains("1 place(s)"), "{}", f[0].summary);
+        assert!(
+            notes.iter().any(|n| n.contains("1 public site(s)")),
+            "{notes:?}"
+        );
+        // The same source without the declaration reports both sites.
+        let (f, _) = judged_with(src, "");
+        assert!(f[0].summary.contains("2 place(s)"), "{}", f[0].summary);
+    }
+
+    #[test]
+    fn a_declared_type_is_matched_by_its_name_before_an_as() {
+        let (f, _) = judged_with(
+            "use serde_json::Value as V;\npub fn a(v: V) {}\n",
+            ALLOW_VALUE,
+        );
+        assert!(f.is_empty(), "{f:?}");
+        let (f, _) = judged_with(
+            "use serde_json::Value as V;\npub fn a(v: V) {}\n",
+            &ALLOW_VALUE.replace("Value", "Map"),
+        );
+        assert_eq!(f.len(), 1);
+    }
+
+    #[test]
+    fn an_entry_with_no_reason_is_not_applied_and_says_so() {
+        let config = "[[api.allowed_external]]\ncrate = \"serde_json\"\ntypes = [\"Value\"]\nreason = \" \"\n";
+        let (f, notes) = judged_with("pub fn a() -> serde_json::Value { todo!() }\n", config);
+        assert_eq!(f.len(), 1);
+        assert!(
+            notes.iter().any(|n| n.contains("has no reason")),
+            "{notes:?}"
+        );
     }
 
     #[test]

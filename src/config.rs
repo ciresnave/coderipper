@@ -37,7 +37,7 @@ const SYSTEM_FILE_NAME: &str = "coderipper.toml";
 /// What a repository's own file may set. Everything else is skipped with a warning. Adding a key here is a deliberate act and a
 /// CHANGELOG line: a key wrongly added cannot be taken back.
 pub(crate) const REPOSITORY_MAY_SET: &str =
-    "[[allow]], [[tracks]], [[internal_library]], [[sibling_repository]], [[interface]], [[skip_member]], [[cli_waiver]], [buf], [reachability], [architecture], [sup016], [perf] and profile";
+    "[[allow]], [[tracks]], [[internal_library]], [[sibling_repository]], [[interface]], [[skip_member]], [[cli_waiver]], [buf], [reachability], [architecture], [sup016], [perf], [api] and profile";
 
 /// How findings are written to stdout (`--message-format`, and the key of the same name).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
@@ -141,6 +141,9 @@ pub(crate) struct ConfigFile {
     /// `[perf]`: what the performance rules are told about the repository (see [`PerfSettings`]).
     #[serde(default)]
     pub perf: Option<PerfSettings>,
+    /// `[api]`: what the API rules are told about the repository (see [`ApiSettings`]).
+    #[serde(default)]
+    pub api: Option<ApiSettings>,
     /// `[arc009]`: the base revision and the budget of `ARC-009`, architectural drift (see [`Arc009Settings`]).
     #[serde(default)]
     pub arc009: Option<Arc009Settings>,
@@ -412,6 +415,54 @@ pub(crate) fn sup016_settings(text: &str) -> Result<Option<Sup016Settings>, Stri
     ConfigFile::parse(text, Path::new(FILE_NAME))
         .map(|f| f.sup016)
         .map_err(|e| e.to_string())
+}
+
+/// `[api]`: a third-party type the repository's public API deliberately names. Read from the repository's own file only.
+#[derive(Debug, Default, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct ApiSettings {
+    /// Types of other libraries the public API may name (`API-008`), each with the reason.
+    #[serde(default)]
+    pub allowed_external: Vec<AllowedExternal>,
+}
+
+/// One `[[api.allowed_external]]` entry: a dependency's types that the public API names on purpose.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct AllowedExternal {
+    /// The dependency's name as in `Cargo.toml` (a hyphen and an underscore are the same).
+    #[serde(rename = "crate")]
+    pub krate: String,
+    /// The type names (the last path segment, `"Value"` for `serde_json::Value`) that are allowed. Never empty: an entry allows
+    /// named types, not a whole crate.
+    pub types: Vec<String>,
+    /// Why the exposure is deliberate. Required, and not blank.
+    pub reason: String,
+}
+
+/// The `[api]` table of a `.coderipper.toml` text: `Ok(None)` when there is none, an error message when the file does not parse or an
+/// entry has no type or a blank reason (an allowance with no reason is not a declaration).
+pub(crate) fn api_settings(text: &str) -> Result<Option<ApiSettings>, String> {
+    let settings = ConfigFile::parse(text, Path::new(FILE_NAME))
+        .map(|f| f.api)
+        .map_err(|e| e.to_string())?;
+    if let Some(s) = &settings {
+        for e in &s.allowed_external {
+            if e.types.is_empty() || e.types.iter().any(|t| t.trim().is_empty()) {
+                return Err(format!(
+                    "[[api.allowed_external]] for `{}` names no type",
+                    e.krate
+                ));
+            }
+            if e.reason.trim().is_empty() {
+                return Err(format!(
+                    "[[api.allowed_external]] for `{}` has no reason",
+                    e.krate
+                ));
+            }
+        }
+    }
+    Ok(settings)
 }
 
 /// `[perf]`: read from the repository's own file only.
