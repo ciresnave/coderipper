@@ -22,7 +22,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: dtolnay/rust-toolchain@686976e191b89faba57d3206551f0f330d8cb249 # stable
 
-      - name: Build the control crate (its `extra` feature needs `itoa`, which its deny.toml bans)
+      - name: "Build the control crate (its extra feature needs itoa, which its deny.toml bans)"
         run: |
           set -euo pipefail
           dir="$RUNNER_TEMP/deny-control"
@@ -51,7 +51,7 @@ jobs:
           (cd "$dir" && cargo generate-lockfile)
           echo "DIR=$dir" >> "$GITHUB_ENV"
 
-      - name: Default arguments (--all-features): must FAIL, the banned crate is behind a non-default feature
+      - name: "Default arguments (--all-features) must FAIL: the banned crate is behind a non-default feature"
         id: with_default
         continue-on-error: true
         uses: ./.github/actions/cargo-deny
@@ -60,7 +60,7 @@ jobs:
           command: check bans
           command-arguments: --config ${{ env.DIR }}/deny.toml
 
-      - name: Empty arguments (default feature graph): must PASS
+      - name: "Empty arguments (default feature graph) must PASS"
         id: with_empty
         continue-on-error: true
         uses: ./.github/actions/cargo-deny
