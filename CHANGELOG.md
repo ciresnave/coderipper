@@ -6,6 +6,10 @@ to crates.io on 2026-10-12** (the PM read `yanked=false` back); crates.io also l
 yanked (read from the registry API on 2026-10-14), though their entries below still say "proposed"; 0.3.0 - 0.6.2 were not published, and none of these is
 recorded here as tagged on GitHub: the earlier ones are the versions of `main` at each merge.
 
+## 0.52.7 - 2026-12-16 (proposed, Fix)
+
+**The cargo-deny composite action takes the Docker action's defaults and argument order.** `arguments` defaults to `--all-features` (it was empty, which narrowed a repository's check to the default feature graph), the arguments go before the command as in the Docker action's entrypoint, and `command-arguments` is supported. A repository that passed `arguments: ""` or `--all-features` is unchanged.
+
 ## 0.52.6 - 2026-12-16 (proposed, Additive)
 
 **A composite action runs cargo-deny from its release binary, checked against a pinned SHA-256** (`.github/actions/cargo-deny`), so a repository need not pull the EmbarkStudios Docker image from Docker Hub, which throttles. Same inputs as the Docker action (`command`, `arguments`, `manifest-path`, `log-level`); Linux x64 and arm64 are pinned, any other runner fails loudly. The hashes are the ones in `src/tools/tools.lock`, from the publisher's own `.sha256` files. This repository's `deny` job uses it with its name and `deny.toml` unchanged.

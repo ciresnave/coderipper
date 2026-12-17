@@ -1,0 +1,77 @@
+# SPDX-License-Identifier: MIT OR Apache-2.0
+# The control for .github/actions/cargo-deny: a crate whose NON-DEFAULT feature pulls in a banned dependency. The action's default
+# (`arguments: --all-features`, the Docker action's own default) must fail on it, and an explicit empty `arguments` (the default feature
+# graph, which is what the action's earlier empty default did) must pass. Built at run time, so no second Rust project is tracked.
+name: cargo-deny action control
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - ".github/actions/cargo-deny/**"
+      - ".github/workflows/cargo-deny-action-control.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  control:
+    name: cargo-deny action honours its --all-features default
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: dtolnay/rust-toolchain@686976e191b89faba57d3206551f0f330d8cb249 # stable
+
+      - name: "Build the control crate (its extra feature needs itoa, which its deny.toml bans)"
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_TEMP/deny-control"
+          mkdir -p "$dir"
+          cat > "$dir/Cargo.toml" <<'TOML'
+          [package]
+          name = "deny-control"
+          version = "0.0.0"
+          edition = "2021"
+          publish = false
+
+          [lib]
+          path = "lib.rs"
+
+          [features]
+          extra = ["dep:itoa"]
+
+          [dependencies]
+          itoa = { version = "1", optional = true }
+          TOML
+          printf '' > "$dir/lib.rs"
+          cat > "$dir/deny.toml" <<'TOML'
+          [bans]
+          deny = [{ name = "itoa" }]
+          TOML
+          (cd "$dir" && cargo generate-lockfile)
+          echo "DIR=$dir" >> "$GITHUB_ENV"
+
+      - name: "Omitted arguments (the --all-features default) must FAIL: the banned crate is behind a non-default feature"
+        id: with_default
+        continue-on-error: true
+        uses: ./.github/actions/cargo-deny
+        with:
+          working-directory: ${{ env.DIR }}
+          command: check bans
+
+      - name: "Empty arguments (the default feature graph) must PASS"
+        id: with_empty
+        continue-on-error: true
+        uses: ./.github/actions/cargo-deny
+        with:
+          working-directory: ${{ env.DIR }}
+          command: check bans
+          arguments: ""
+
+      - name: The two outcomes are the control
+        env:
+          DEFAULT: ${{ steps.with_default.outcome }}
+          EMPTY: ${{ steps.with_empty.outcome }}
+        run: |
+          echo "omitted arguments: $DEFAULT (want failure); empty arguments: $EMPTY (want success)"
+          [ "$DEFAULT" = failure ] && [ "$EMPTY" = success ]

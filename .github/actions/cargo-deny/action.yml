@@ -2,7 +2,7 @@
 name: cargo-deny (checksummed release binary)
 description: >-
   Runs cargo-deny from the publisher's own release binary, checked against a pinned SHA-256, instead of the EmbarkStudios Docker
-  image (pulled from Docker Hub, which throttles). Same inputs as EmbarkStudios/cargo-deny-action that the portfolio uses.
+  image (pulled from Docker Hub, which throttles). Same inputs and defaults as EmbarkStudios/cargo-deny-action that the portfolio uses (`arguments` defaults to `--all-features`, as there).
   cargo-deny is MIT OR Apache-2.0 (https://github.com/EmbarkStudios/cargo-deny); the archive hashes below are the ones in the
   publisher's .sha256 file beside each asset, as recorded in CodeRipper's src/tools/tools.lock (read 2026-12-13).
 
@@ -11,7 +11,12 @@ inputs:
     description: The cargo-deny command and its checks, as the Docker action takes them.
     default: check
   arguments:
-    description: Extra arguments after the command (for example --all-features).
+    description: >-
+      Global cargo-deny arguments, placed before the command exactly as the Docker action does. The default is the Docker action's
+      own default, `--all-features`, which overrides `all-features = false` in deny.toml; pass an empty string to read deny.toml's graph.
+    default: --all-features
+  command-arguments:
+    description: Arguments after the command (the Docker action's `command-arguments`).
     default: ""
   manifest-path:
     description: The Cargo.toml to check.
@@ -19,6 +24,9 @@ inputs:
   log-level:
     description: cargo-deny's log level.
     default: warn
+  working-directory:
+    description: Where cargo-deny runs (it reads deny.toml from there; manifest-path is relative to it). Not an input of the Docker action.
+    default: .
 
 runs:
   using: composite
@@ -83,14 +91,17 @@ runs:
 
     - name: cargo deny
       shell: bash
+      working-directory: ${{ inputs.working-directory }}
       env:
         MANIFEST: ${{ inputs.manifest-path }}
         LOG_LEVEL: ${{ inputs.log-level }}
         COMMAND: ${{ inputs.command }}
         ARGUMENTS: ${{ inputs.arguments }}
+        COMMAND_ARGUMENTS: ${{ inputs.command-arguments }}
       run: |
         set -euo pipefail
         cargo-deny --version
-        # The command and arguments are words, as the Docker action takes them (`check advisories licenses`, `--all-features`).
+        # The same order as the Docker action's entrypoint: log level, manifest, arguments, command, command-arguments. Each is a
+        # list of words (`check advisories licenses`, `--all-features`).
         # shellcheck disable=SC2086
-        cargo-deny --manifest-path "$MANIFEST" --log-level "$LOG_LEVEL" $COMMAND $ARGUMENTS
+        cargo-deny --log-level "$LOG_LEVEL" --manifest-path "$MANIFEST" $ARGUMENTS $COMMAND $COMMAND_ARGUMENTS
