@@ -6,6 +6,12 @@ to crates.io on 2026-10-12** (the PM read `yanked=false` back); crates.io also l
 yanked (read from the registry API on 2026-10-14), though their entries below still say "proposed"; 0.3.0 - 0.6.2 were not published, and none of these is
 recorded here as tagged on GitHub: the earlier ones are the versions of `main` at each merge.
 
+## 0.52.6 - 2026-12-16 (proposed, Additive)
+
+**A composite action runs cargo-deny from its release binary, checked against a pinned SHA-256** (`.github/actions/cargo-deny`), so a repository need not pull the EmbarkStudios Docker image from Docker Hub, which throttles. Same inputs as the Docker action (`command`, `arguments`, `manifest-path`, `log-level`); Linux x64 and arm64 are pinned, any other runner fails loudly. The hashes are the ones in `src/tools/tools.lock`, from the publisher's own `.sha256` files. This repository's `deny` job uses it with its name and `deny.toml` unchanged.
+
+— lane: coderipper
+
 ## 0.52.5 - 2026-12-16 (proposed, Additive)
 
 **`API-008` reads a declaration key (ROADMAP M17, ruling 2026-11-13).** A repository declares the third-party types its public API names on purpose in its own `.coderipper.toml`: `[[api.allowed_external]]` with `crate`, `types` (the last path segment, `"Value"` for `serde_json::Value`, matched under the name before any `as`) and a required `reason`. A declared type is left out of the finding (a note says how many sites), the rest of the crate is still reported, and an entry with no type or a blank reason is not applied and is named in a note. `[api]` joins the keys a repository may set. API-008 stays opt-in: the flip to default-on waits for the sampled false-positive rate with the key, which this PR does not measure.
