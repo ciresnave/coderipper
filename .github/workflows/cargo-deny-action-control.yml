@@ -51,29 +51,27 @@ jobs:
           (cd "$dir" && cargo generate-lockfile)
           echo "DIR=$dir" >> "$GITHUB_ENV"
 
-      - name: "Default arguments (--all-features) must FAIL: the banned crate is behind a non-default feature"
+      - name: "Omitted arguments (the --all-features default) must FAIL: the banned crate is behind a non-default feature"
         id: with_default
         continue-on-error: true
         uses: ./.github/actions/cargo-deny
         with:
-          manifest-path: ${{ env.DIR }}/Cargo.toml
+          working-directory: ${{ env.DIR }}
           command: check bans
-          command-arguments: --config ${{ env.DIR }}/deny.toml
 
-      - name: "Empty arguments (default feature graph) must PASS"
+      - name: "Empty arguments (the default feature graph) must PASS"
         id: with_empty
         continue-on-error: true
         uses: ./.github/actions/cargo-deny
         with:
-          manifest-path: ${{ env.DIR }}/Cargo.toml
+          working-directory: ${{ env.DIR }}
           command: check bans
           arguments: ""
-          command-arguments: --config ${{ env.DIR }}/deny.toml
 
       - name: The two outcomes are the control
         env:
           DEFAULT: ${{ steps.with_default.outcome }}
           EMPTY: ${{ steps.with_empty.outcome }}
         run: |
-          echo "default arguments: $DEFAULT (want failure); empty arguments: $EMPTY (want success)"
+          echo "omitted arguments: $DEFAULT (want failure); empty arguments: $EMPTY (want success)"
           [ "$DEFAULT" = failure ] && [ "$EMPTY" = success ]

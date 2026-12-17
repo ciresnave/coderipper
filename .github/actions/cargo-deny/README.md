@@ -13,6 +13,7 @@ Inputs, with the Docker action's names and defaults:
 | `command-arguments` | empty | arguments after the command |
 | `manifest-path` | `./Cargo.toml` | the manifest to check |
 | `log-level` | `warn` | cargo-deny's log level |
+| `working-directory` | `.` | where cargo-deny runs and reads `deny.toml` from (not an input of the Docker action) |
 
 ## `arguments`: omitted and empty are different
 

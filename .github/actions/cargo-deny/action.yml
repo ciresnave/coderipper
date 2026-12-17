@@ -24,6 +24,9 @@ inputs:
   log-level:
     description: cargo-deny's log level.
     default: warn
+  working-directory:
+    description: Where cargo-deny runs (it reads deny.toml from there; manifest-path is relative to it). Not an input of the Docker action.
+    default: .
 
 runs:
   using: composite
@@ -88,6 +91,7 @@ runs:
 
     - name: cargo deny
       shell: bash
+      working-directory: ${{ inputs.working-directory }}
       env:
         MANIFEST: ${{ inputs.manifest-path }}
         LOG_LEVEL: ${{ inputs.log-level }}
