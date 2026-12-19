@@ -99,6 +99,7 @@ confidence_class = "medium"
 kb_refs = []
 remediation = "Move the shared piece down into a lower tier or invert the dependency behind an interface, so edges only run from higher tiers to lower ones."
 related = ["WSP-003", "WSP-009"]
+checked_today = "This repository against each [[sibling_repository]] of its .coderipper.toml, both at HEAD, with the layering in [tiers] (own, and order lowest first) and a tier on each sibling. A repository depends on another when a tracked Cargo.toml of the one declares a dependency (dependencies, dev-dependencies, build-dependencies, workspace.dependencies or a target table; a package rename is read) on a package name a tracked Cargo.toml of the other declares. Medium: this repository depends on a sibling of a higher tier, or a sibling of a lower tier depends on this one; and this repository and siblings of its own tier that depend on each other in a cycle. An entry that cannot be judged (not a checkout, no tier, a tier not in order) is Medium. Not applicable with no [tiers] or no sibling. Not judged: repositories not declared as siblings (the whole portfolio graph is the union of each repository's own run), path and git dependencies on a differently named package, other languages."
 lifecycle = "experimental"
 
 [rule.applicability]

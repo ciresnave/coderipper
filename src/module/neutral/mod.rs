@@ -111,6 +111,7 @@ mod typ007;
 mod variants;
 mod version_changelog;
 mod wsp001;
+mod wsp002;
 mod wsp003;
 mod wsp008;
 
@@ -179,6 +180,10 @@ const RULES: &[Rule] = &[
     Rule {
         id: "WSP-001",
         judge: wsp001::judge,
+    },
+    Rule {
+        id: "WSP-002",
+        judge: wsp002::judge,
     },
     Rule {
         id: "WSP-003",
@@ -1029,6 +1034,7 @@ const READS_ONLY: &[(&str, &[&str])] = &[
     ("COR-012", &["rust"]),
     ("TST-004", &["rust"]),
     ("WSP-003", &["rust"]),
+    ("WSP-002", &["rust"]),
     ("WSP-008", &["rust"]),
 ];
 
@@ -1043,6 +1049,7 @@ const PROVEN: &[&str] = &[
     "OPS-001",
     "DOC-009",
     "WSP-001",
+    "WSP-002",
     "WSP-003",
     "WSP-008",
     "GOV-010",
