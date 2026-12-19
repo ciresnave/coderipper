@@ -61,7 +61,7 @@ No rule in this domain is run by the current release; every row below is a catal
 | DOC-005 | Decision-record statuses and links are consistent | N | built: native; decision records in an `adr`, `adrs` or `decisions` directory state a valid status and supersession links point both ways |
 | DOC-006 | Docs and comments match current behaviour | L | catalog record; no check yet (needs a language-model judgement) |
 | DOC-007 | Diagrams that have drifted from the dependency graph | A | built, **opt-in** (runs when named): native; a Mermaid flowchart arrow between two of the repository's packages (Cargo or npm) neither of which depends on the other, in a diagram with at least one confirmed dependency arrow |
-| DOC-008 | Changes users can see get changelog entries | N | catalog record; no check yet; planned: a native check that the changelog is touched when non-test source changes |
+| DOC-008 | (alias of WSP-012) | N | not a record: the name answers to WSP-012 (`version-and-changelog`), which reports a changed version with no changelog entry and accepts a `changelog.d` fragment (see `docs/rules/wsp.md`) |
 | DOC-009 | A glossary exists and terms are used consistently | N | built: native; a repository with ten or more pages under `docs/` or `doc/` has a glossary, and no term is defined twice in it. Whether code and documents use the terms the same way is judgement and is not checked |
 | DOC-010 | Documentation links resolve | N | built: delegated to lychee (`--profile extended`); external links need the network, so they belong to the sweep tier |
 
