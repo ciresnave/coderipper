@@ -145,29 +145,6 @@ languages = ["any"]
 scopes = ["first_party"]
 
 [[rule]]
-id = "DOC-008"
-title = "Changes users can see get changelog entries"
-domain = "DOC"
-statement = "A change that users can notice is recorded in the changelog."
-rationale = "Consumers decide whether to upgrade from the changelog; omissions turn upgrades into surprises."
-evidence_tiers = ["V0", "V1"]
-evidence_strength = "C"
-contested = false
-scope = "project"
-network = "local"
-unit = "repository"
-executes_project_code = false
-default_severity = "low"
-confidence_class = "medium"
-kb_refs = []
-remediation = "Add an entry describing the change from the user's point of view in the same change."
-lifecycle = "experimental"
-
-[rule.applicability]
-languages = ["any"]
-scopes = ["first_party"]
-
-[[rule]]
 id = "DOC-009"
 title = "A glossary exists and terms are used consistently"
 domain = "DOC"

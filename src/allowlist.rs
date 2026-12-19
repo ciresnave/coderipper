@@ -721,6 +721,37 @@ reason = \"r\"
     }
 
     #[test]
+    fn doc_008_is_waived_exactly_where_the_slug_of_wsp_012_is() {
+        // DOC-008 became an alias of WSP-012 (`version-and-changelog`): an entry naming either name is read as the same rule,
+        // so a waiver written under the old name keeps waiving what WSP-012 reports.
+        let tmp = tempfile::tempdir().unwrap();
+        std::fs::write(
+            tmp.path().join(".coderipper.toml"),
+            "[[allow]]
+check = \"DOC-008\"
+file = \"Cargo.toml\"
+reason = \"r\"
+
+[[allow]]
+check = \"version-and-changelog\"
+file = \"package.json\"
+reason = \"r\"
+
+[[allow]]
+check = \"DOC-009\"
+file = \"README.md\"
+reason = \"r\"
+",
+        )
+        .unwrap();
+        let al = Allowlist::load(tmp.path()).unwrap();
+        assert_eq!(al.entries()[0].check, "WSP-012");
+        assert_eq!(al.entries()[1].check, "WSP-012");
+        // control: a real, different rule is left as written
+        assert_eq!(al.entries()[2].check, "DOC-009");
+    }
+
+    #[test]
     fn an_entry_needs_no_symbol_and_no_lines() {
         let al = load("").unwrap();
         assert_eq!(al.entries()[0].symbol, None);

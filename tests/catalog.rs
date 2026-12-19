@@ -152,6 +152,7 @@ const MERGED: &[(&str, &str)] = &[
     ("WSP-007", "TST-010"),
     ("TST-013", "AIH-005"),
     ("CON-004", "REL-003"),
+    ("WSP-012", "DOC-008"),
 ];
 
 #[test]
@@ -484,6 +485,7 @@ const SHIPPED_ALIASES: &[(&str, &str)] = &[
     ("conflict-marker", "GOV-011"),
     ("reachability", "MOD-011"),
     ("DOC-001", "MOD-001"),
+    ("DOC-008", "WSP-012"),
     ("EVO-003", "MOD-006"),
     ("TYP-003", "MOD-010"),
     ("unused-parameters", "RDB-014"),
@@ -511,7 +513,7 @@ fn every_alias_that_ever_shipped_still_resolves() {
         );
     }
     // positive control: the pin is not empty and the catalog really has aliases
-    assert_eq!(SHIPPED_ALIASES.len(), 23);
+    assert_eq!(SHIPPED_ALIASES.len(), 24);
     // the other direction: an alias added to a record is added to the pin, so it cannot be dropped later without this test failing
     for rule in catalog.rules() {
         for alias in rule.aliases() {
