@@ -24,11 +24,11 @@ Each id's catalog fields were tabulated (`network`, `executes_project_code`, `un
 
 ## The eight candidates, ranked
 
-1. **DOC-008, changes users can see get changelog entries** (Low, tree only). **Already covered in substance, so not built.** The
-   slug check `version-and-changelog` (`src/module/neutral/version_changelog.rs`) reports a branch whose changed version has no
-   changelog entry (or no changelog file at all), and accepts a `changelog.d` fragment. What it lacks is the catalog id: the id-grep
-   above counts a slug rule as no reference, so DOC-008 is an alias candidate, not a build. A second check over the same text would
-   only repeat it. Recommend mapping DOC-008 to `version-and-changelog` the way `DOC-001` became an alias of `MOD-001` (#350).
+1. **DOC-008, changes users can see get changelog entries** (Low, tree only). **Already covered in substance, so not built as a new
+   check.** `WSP-012` (alias `version-and-changelog`, `src/module/neutral/version_changelog.rs`) reports a branch whose changed
+   version has no changelog entry, or no changelog file at all, and accepts a `changelog.d` fragment. DOC-008 is a separate catalog
+   record with no code reference of its own, which is why the id-grep lists it. Recommend making DOC-008 an alias of WSP-012, the way
+   `DOC-001` became an alias of `MOD-001` (#350); ruled by pm-platform 2026-12-19 and built in the PR that follows this note.
 2. **TYP-009, state machines list their legal transitions** (Low). Needs a definition of "state machine" in Rust source (an enum
    matched on `(state, event)`); medium, high false-positive risk.
 3. **WSP-002, repository dependency direction and cycles** (portfolio scope). Needs a declared tier per repository, which no key
@@ -43,10 +43,9 @@ Of 108 files in `src/` that construct a `Finding`, 103 set a `subject`; the othe
 
 ## Decision
 
-**No build starts from this note.** The smallest candidate, DOC-008, is already covered by a slug check (above); the next, TYP-009,
-needs a definition of a Rust state machine and will be noisy; WSP-002 needs a per-repository tier that no config key carries. The
-83 is an upper bound on what is unbuilt, not a count of it: a rule covered by a slug-id check has no id reference (DOC-008 is one;
-how many more is unmeasured). Blocker, named: a ruling on (a) DOC-008 as an alias, (b) a new `[[sibling_repository]]` tier key for
-WSP-002, or (c) a state-machine definition for TYP-009.
+**Ruled 2026-12-19 (pm-platform): (a) then (b).** (a) DOC-008 becomes an alias of WSP-012; the PR that does it proves the alias
+resolves where the slug does. (b) WSP-002 with a tier key on `[[sibling_repository]]`. (c) TYP-009 stays open until someone supplies
+the state-machine definition. 83 is an upper bound on what is unbuilt, not a count of it: a catalog record whose substance another
+check already covers has no id reference of its own (DOC-008 is one, covered by WSP-012); how many more is unmeasured.
 
 — lane: coderipper
