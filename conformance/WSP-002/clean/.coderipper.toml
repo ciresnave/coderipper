@@ -1,0 +1,8 @@
+[tiers]
+own = "product"
+order = ["platform", "product"]
+
+[[sibling_repository]]
+checkout = "../sibling"
+reason = "split out of this one"
+tier = "platform"

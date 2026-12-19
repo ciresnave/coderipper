@@ -69,7 +69,7 @@ acceptable) is a number each organization chooses for itself.
 | Rule | Title | Class | Checked by |
 | :--- | :--- | :--- | :--- |
 | WSP-001 | Every repository is registered with an owner | N | built: native; a `CODEOWNERS` file exists and names a default (`*`) owner. The importance-level inventory is not checked |
-| WSP-002 | Cross-repository dependencies point the right way and do not loop | A | catalog record; no check yet (needs a declared architecture) |
+| WSP-002 | Cross-repository dependencies point the right way and do not loop | A | built: native, over the declared `[[sibling_repository]]` entries with a `tier` each and a `[tiers]` table (`own`, `order`, lowest first); Medium when this repository depends on a higher tier, a lower tier depends on it, or same-tier repositories form a cycle. Not applicable without `[tiers]` |
 | WSP-003 | Internal library versions stay within the skew policy | N | built (Rust): native; the dependencies declared with `[[internal_library]]` are compared with the tags of a local checkout, and a retired one is reported. `package.json` and `pyproject.toml` are not read; the legacy check `WSP-010` overlaps in part |
 | WSP-004 | Widely used libraries are tested against their dependents before release | X | catalog record; no check yet (needs project code to run) |
 | WSP-005 | Organization policy is inherited and exceptions are waived | T | catalog record; no check yet (needs policy resolution); deferred 2026-12-14: no organization-level policy source is declared, and no project has asked for one |

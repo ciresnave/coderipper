@@ -37,7 +37,7 @@ const SYSTEM_FILE_NAME: &str = "coderipper.toml";
 /// What a repository's own file may set. Everything else is skipped with a warning. Adding a key here is a deliberate act and a
 /// CHANGELOG line: a key wrongly added cannot be taken back.
 pub(crate) const REPOSITORY_MAY_SET: &str =
-    "[[allow]], [[tracks]], [[internal_library]], [[sibling_repository]], [[interface]], [[skip_member]], [[cli_waiver]], [buf], [reachability], [architecture], [sup016], [perf], [api] and profile";
+    "[[allow]], [[tracks]], [[internal_library]], [[sibling_repository]], [[interface]], [[skip_member]], [[cli_waiver]], [buf], [reachability], [architecture], [sup016], [perf], [api], [tiers] and profile";
 
 /// How findings are written to stdout (`--message-format`, and the key of the same name).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
@@ -144,6 +144,9 @@ pub(crate) struct ConfigFile {
     /// `[api]`: what the API rules are told about the repository (see [`ApiSettings`]).
     #[serde(default)]
     pub api: Option<ApiSettings>,
+    /// `[tiers]`: the order of repository tiers and this repository's own, read by `WSP-002` (see [`TierSettings`]).
+    #[serde(default)]
+    pub tiers: Option<TierSettings>,
     /// `[arc009]`: the base revision and the budget of `ARC-009`, architectural drift (see [`Arc009Settings`]).
     #[serde(default)]
     pub arc009: Option<Arc009Settings>,
@@ -353,6 +356,9 @@ pub(crate) struct SiblingRepository {
     pub checkout: String,
     /// Why the entry is here.
     pub reason: String,
+    /// The sibling's tier, one of `[tiers] order` (`WSP-002`; the other rules that read the entry ignore it).
+    #[serde(default)]
+    pub tier: Option<String>,
 }
 
 /// The `[[sibling_repository]]` entries of a `.coderipper.toml` text, or an error message when the file does not parse.
@@ -463,6 +469,26 @@ pub(crate) fn api_settings(text: &str) -> Result<Option<ApiSettings>, String> {
         }
     }
     Ok(settings)
+}
+
+/// `[tiers]`: how the repositories of a portfolio are layered, for `WSP-002`. Read from the repository's own file only.
+#[derive(Debug, Default, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct TierSettings {
+    /// This repository's tier, one of `order`.
+    #[serde(default)]
+    pub own: Option<String>,
+    /// The tiers, lowest first: a repository may depend on a repository of its own tier or of one listed before it, never on one listed
+    /// after it. Names are compared as written.
+    #[serde(default)]
+    pub order: Vec<String>,
+}
+
+/// The `[tiers]` table of a `.coderipper.toml` text: `Ok(None)` when there is none, an error message when the file does not parse.
+pub(crate) fn tier_settings(text: &str) -> Result<Option<TierSettings>, String> {
+    ConfigFile::parse(text, Path::new(FILE_NAME))
+        .map(|f| f.tiers)
+        .map_err(|e| e.to_string())
 }
 
 /// `[perf]`: read from the repository's own file only.
