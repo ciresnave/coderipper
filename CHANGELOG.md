@@ -6,6 +6,12 @@ to crates.io on 2026-10-12** (the PM read `yanked=false` back); crates.io also l
 yanked (read from the registry API on 2026-10-14), though their entries below still say "proposed"; 0.3.0 - 0.6.2 were not published, and none of these is
 recorded here as tagged on GitHub: the earlier ones are the versions of `main` at each merge.
 
+## 0.53.0 - 2026-12-19 (proposed, Breaking: a new default-on rule)
+
+`DOC-008` becomes an alias of `WSP-012` (`version-and-changelog`): the name still works in `--only` and `[[allow]]` and is read as `WSP-012`, and its catalog record is removed.
+
+**WSP-002 is built.** With a `[tiers]` table (`own`, and `order`, lowest first) and a `tier` on each `[[sibling_repository]]`, it reports a repository that depends on a sibling of a higher tier, a lower-tier sibling that depends on it, and same-tier repositories that depend on each other in a cycle (Medium). A repository with no `[tiers]` is not affected: the rule is not applicable there. `[tiers]` is a key a repository's own file may set.
+
 ## 0.52.8 - 2026-12-19 (proposed, Docs)
 
 ROADMAP E6 is closed as answered (an `[[allow]]` entry with no `symbol` already waives a finding with no `subject`, read at `main@28e8dec6`), and `docs/rules/design-item11-next-2.md` ranks the 83 catalog ids with no code reference by what each reads.
