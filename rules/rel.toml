@@ -239,6 +239,7 @@ default_severity = "low"
 confidence_class = "low"
 kb_refs = []
 remediation = "Wrap calls to the named dependency in the declared breaker or a separate resource pool, and tune its thresholds; do not add them to cheap in-process calls."
+checked_today = "Opt-in: it runs when asked for by id. With [[isolated_dependency]] entries (crate, through, optional exempt) in .coderipper.toml, each tracked first-party Rust file (not vendored, tests, benches or examples) is parsed with syn; a file whose paths or use items reach the crate and that never names the last segment of through is one Low, Low-confidence finding at the first place it reaches the crate. A file that names the breaker, or is listed in exempt, is not reported. Not judged: whether a given call is inside the breaker, a crate reached through a re-export or a macro, the breaker thresholds; a file that does not parse is named in a note; a repository with no entry is not applicable, never clean."
 related = ["REL-007"]
 lifecycle = "experimental"
 

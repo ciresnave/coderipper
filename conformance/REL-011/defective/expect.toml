@@ -1,0 +1,6 @@
+# The seeded defect: src/api.rs uses reqwest and never names the breaker.
+
+[[expect]]
+rule = "REL-011"
+file = "src/api.rs"
+line = 2

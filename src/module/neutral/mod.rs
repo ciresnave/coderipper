@@ -76,6 +76,7 @@ mod rdb008;
 mod rel002;
 mod rel006;
 mod rel009;
+mod rel011;
 mod rust_package;
 mod rust_src;
 mod sec001;
@@ -472,6 +473,10 @@ const RULES: &[Rule] = &[
         judge: rel006::judge,
     },
     Rule {
+        id: "REL-011",
+        judge: rel011::judge,
+    },
+    Rule {
         id: "REL-009",
         judge: rel009::judge,
     },
@@ -610,7 +615,7 @@ pub fn opt_in_rule_ids() -> &'static [&'static str] {
         "API-008", "CON-012", "RDB-003", "SUP-021", "COR-012", "DOC-003", "PRF-006", "MOD-007",
         "EFX-005", "RDB-002", "OPS-002", "TYP-004", "ERR-007", "OPS-007", "ERR-002", "REL-002",
         "ERR-003", "ERR-005", "SEC-001", "COR-002", "SUP-019", "REL-006", "EXT-005", "DOC-007",
-        "OPS-001",
+        "OPS-001", "REL-011",
     ]
 }
 
@@ -1051,6 +1056,7 @@ const READS_ONLY: &[(&str, &[&str])] = &[
     ("EFX-005", &["rust", "typescript"]),
     ("REL-006", &["rust", "typescript"]),
     ("REL-009", &["rust"]),
+    ("REL-011", &["rust"]),
     ("TYP-001", &["rust"]),
     ("TYP-002", &["rust"]),
     ("test-artifact-path", &["rust"]),
@@ -1178,6 +1184,7 @@ const PROVEN: &[&str] = &[
     "EFX-005",
     "REL-006",
     "REL-009",
+    "REL-011",
     "TYP-001",
     "TYP-002",
     "COR-006",
