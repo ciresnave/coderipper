@@ -37,7 +37,7 @@ const SYSTEM_FILE_NAME: &str = "coderipper.toml";
 /// What a repository's own file may set. Everything else is skipped with a warning. Adding a key here is a deliberate act and a
 /// CHANGELOG line: a key wrongly added cannot be taken back.
 pub(crate) const REPOSITORY_MAY_SET: &str =
-    "[[allow]], [[tracks]], [[internal_library]], [[sibling_repository]], [[interface]], [[skip_member]], [[cli_waiver]], [buf], [reachability], [architecture], [sup016], [perf], [api], [tiers], [ai_assistance] and profile";
+    "[[allow]], [[tracks]], [[internal_library]], [[sibling_repository]], [[interface]], [[skip_member]], [[cli_waiver]], [buf], [reachability], [architecture], [sup016], [perf], [api], [tiers], [ai_assistance], [sup013], [[audited_dependency]] and profile";
 
 /// How findings are written to stdout (`--message-format`, and the key of the same name).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
@@ -150,6 +150,12 @@ pub(crate) struct ConfigFile {
     /// `[ai_assistance]`: the trailer key that marks an AI-assisted commit, read by `AIH-007` (see [`AiAssistanceSettings`]).
     #[serde(default)]
     pub ai_assistance: Option<AiAssistanceSettings>,
+    /// `[sup013]`: the package directories designated sensitive, read by `SUP-013` (see [`Sup013Settings`]).
+    #[serde(default)]
+    pub sup013: Option<Sup013Settings>,
+    /// `[[audited_dependency]]`: the dependency versions a person has audited, read by `SUP-013` (see [`AuditedDependency`]).
+    #[serde(default)]
+    pub audited_dependency: Vec<AuditedDependency>,
     /// `[arc009]`: the base revision and the budget of `ARC-009`, architectural drift (see [`Arc009Settings`]).
     #[serde(default)]
     pub arc009: Option<Arc009Settings>,
@@ -507,6 +513,38 @@ pub(crate) struct AiAssistanceSettings {
 pub(crate) fn ai_assistance_settings(text: &str) -> Result<Option<AiAssistanceSettings>, String> {
     ConfigFile::parse(text, Path::new(FILE_NAME))
         .map(|f| f.ai_assistance)
+        .map_err(|e| e.to_string())
+}
+
+/// `[sup013]`: which parts of the repository are designated sensitive, for `SUP-013`. Read from the repository's own file only.
+#[derive(Debug, Default, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct Sup013Settings {
+    /// Cargo package directories, relative to the repository root (`"."` is the root package): every dependency version these
+    /// packages declare needs an `[[audited_dependency]]` entry.
+    #[serde(default)]
+    pub sensitive: Vec<String>,
+}
+
+/// One `[[audited_dependency]]` entry of `SUP-013`: a version of a crate that a person audited. Read from the repository's own file only.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct AuditedDependency {
+    /// The crate's name (a hyphen and an underscore are the same).
+    pub name: String,
+    /// The exact version audited, as `Cargo.lock` writes it.
+    pub version: String,
+    /// Who audited it. An entry with no name does not count: the rule asks for a recorded human audit.
+    #[serde(default)]
+    pub by: String,
+}
+
+/// The `[sup013]` table and the `[[audited_dependency]]` entries of a `.coderipper.toml` text, or an error message when it does not parse.
+pub(crate) fn sup013_inputs(
+    text: &str,
+) -> Result<(Option<Sup013Settings>, Vec<AuditedDependency>), String> {
+    ConfigFile::parse(text, Path::new(FILE_NAME))
+        .map(|f| (f.sup013, f.audited_dependency))
         .map_err(|e| e.to_string())
 }
 

@@ -1,0 +1,6 @@
+# The seeded defect: serde 1.0.200 has no audit entry.
+
+[[expect]]
+rule = "SUP-013"
+file = "core/Cargo.toml"
+line = 7
