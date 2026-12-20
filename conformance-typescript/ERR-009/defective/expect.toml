@@ -4,3 +4,8 @@
 rule = "ERR-009"
 file = "src/main.ts"
 line = 4
+
+[[expect]]
+rule = "ERR-009"
+file = "src/legacy.js"
+line = 4

@@ -1,0 +1,3 @@
+kind: Breaking: rules that read TypeScript now read JavaScript
+---
+**JavaScript is first-party source (ROADMAP item 12, first slice).** `.js`, `.jsx`, `.mjs` and `.cjs` files are read by every rule that reads TypeScript (the TypeScript module's six rules and the neutral rules with a TypeScript reading), using the same tree-sitter grammar as `.tsx`. Minified and bundled files (`.min.js`, `.bundle.js`), `dist/`, `build/`, `node_modules/` and test files are skipped, as for TypeScript. A repository with JavaScript can now see findings from default-on rules that it did not see before; waive one with an `[[allow]]` entry. The coverage report still names the family `typescript`; a separate `javascript` language entry in the catalog is not built yet.
