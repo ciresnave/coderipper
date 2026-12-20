@@ -199,7 +199,7 @@ fn judge_with(view: &RepoView, open: &Open) -> Verdict {
                 "`{}` has no tracked {MANIFEST}, so its dependencies were not compared",
                 entry.checkout
             )),
-            Err(found) => findings.push(found),
+            Err(found) => findings.push(*found),
         }
     }
     direction(project, &nodes, &mut findings);
@@ -234,9 +234,9 @@ fn sibling(
     entry: &SiblingRepository,
     tiers: &TierSettings,
     open: &Open,
-) -> Result<Option<Node>, Finding> {
+) -> Result<Option<Node>, Box<Finding>> {
     let checkout = entry.checkout.as_str();
-    let fail = |why: &str| unusable(project, checkout, why);
+    let fail = |why: &str| Box::new(unusable(project, checkout, why));
     let Some(tier) = &entry.tier else {
         return Err(fail("the entry has no `tier`"));
     };
@@ -300,16 +300,19 @@ fn cycle(project: &str, nodes: &[Node], findings: &mut Vec<Finding>) {
         seen[0] = true;
         let mut stack = vec![0];
         while let Some(at) = stack.pop() {
-            for next in 0..n {
-                let step = if forward {
-                    linked(at, next)
-                } else {
-                    linked(next, at)
-                };
-                if step && !seen[next] {
-                    seen[next] = true;
-                    stack.push(next);
-                }
+            let found: Vec<usize> = (0..n)
+                .filter(|&next| {
+                    !seen[next]
+                        && if forward {
+                            linked(at, next)
+                        } else {
+                            linked(next, at)
+                        }
+                })
+                .collect();
+            for next in found {
+                seen[next] = true;
+                stack.push(next);
             }
         }
         seen
