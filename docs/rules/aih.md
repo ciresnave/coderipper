@@ -74,7 +74,7 @@ whether generated tests would notice a fault. No fixed threshold is set here.
 | AIH-004 | A change stays within the task it was given | N | catalog record; no check yet (diff statistics are mechanical, matching the task needs a model) |
 | AIH-005 | Tests check the specification, not the code's own output | X | catalog record; no check yet (needs mutation testing, which runs project code) |
 | AIH-006 | Generated code follows the local conventions | L | catalog record; no check yet (needs a model and mined conventions) |
-| AIH-007 | AI-assisted commits are marked in their trailers | N | catalog record; no check yet (planned: a commit-message check) |
+| AIH-007 | AI-assisted commits are marked in their trailers | N | built, opt-in: with `[ai_assistance] trailer`, a commit of the branch with no such trailer is Info |
 | AIH-008 | No abstractions or options nobody asked for | L | catalog record; no check yet (needs a model to judge speculation) |
 
 ## Further reading

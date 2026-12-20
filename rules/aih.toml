@@ -137,6 +137,7 @@ default_severity = "info"
 confidence_class = "high"
 kb_refs = []
 remediation = "Add the agreed trailer to the commit message, and install a commit-message check that requires it where the policy applies."
+checked_today = "Opt-in: it runs when asked for by id. With [ai_assistance] trailer = \"<key>\" in .coderipper.toml, each non-merge commit of the branch (reachable from HEAD, not from the merge-base with origin/HEAD, origin/main or origin/master) must have, in the last paragraph of its message after the subject, a line <key>: <value> (the key compared without regard to case, a non-empty value of any kind). A commit without one is one Info, High-confidence finding at .coderipper.toml, subject the abbreviated hash. Not judged: whether an assistant was really used, or what the value says; a repository that declares no trailer, a run on the default branch, a shallow clone or a directory with no git are not applicable, never clean."
 related = ["AIH-001"]
 lifecycle = "experimental"
 

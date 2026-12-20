@@ -37,7 +37,7 @@ const SYSTEM_FILE_NAME: &str = "coderipper.toml";
 /// What a repository's own file may set. Everything else is skipped with a warning. Adding a key here is a deliberate act and a
 /// CHANGELOG line: a key wrongly added cannot be taken back.
 pub(crate) const REPOSITORY_MAY_SET: &str =
-    "[[allow]], [[tracks]], [[internal_library]], [[sibling_repository]], [[interface]], [[skip_member]], [[cli_waiver]], [buf], [reachability], [architecture], [sup016], [perf], [api], [tiers] and profile";
+    "[[allow]], [[tracks]], [[internal_library]], [[sibling_repository]], [[interface]], [[skip_member]], [[cli_waiver]], [buf], [reachability], [architecture], [sup016], [perf], [api], [tiers], [ai_assistance] and profile";
 
 /// How findings are written to stdout (`--message-format`, and the key of the same name).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
@@ -147,6 +147,9 @@ pub(crate) struct ConfigFile {
     /// `[tiers]`: the order of repository tiers and this repository's own, read by `WSP-002` (see [`TierSettings`]).
     #[serde(default)]
     pub tiers: Option<TierSettings>,
+    /// `[ai_assistance]`: the trailer key that marks an AI-assisted commit, read by `AIH-007` (see [`AiAssistanceSettings`]).
+    #[serde(default)]
+    pub ai_assistance: Option<AiAssistanceSettings>,
     /// `[arc009]`: the base revision and the budget of `ARC-009`, architectural drift (see [`Arc009Settings`]).
     #[serde(default)]
     pub arc009: Option<Arc009Settings>,
@@ -488,6 +491,22 @@ pub(crate) struct TierSettings {
 pub(crate) fn tier_settings(text: &str) -> Result<Option<TierSettings>, String> {
     ConfigFile::parse(text, Path::new(FILE_NAME))
         .map(|f| f.tiers)
+        .map_err(|e| e.to_string())
+}
+
+/// `[ai_assistance]`: the commit-message trailer a repository's policy asks every commit on a branch to carry, for `AIH-007`.
+#[derive(Debug, Default, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct AiAssistanceSettings {
+    /// The trailer key, for example `Assisted-by` or `Co-Authored-By`. Compared without regard to case; any value satisfies it.
+    #[serde(default)]
+    pub trailer: Option<String>,
+}
+
+/// The `[ai_assistance]` table of a `.coderipper.toml` text: `Ok(None)` when there is none, an error message when the file does not parse.
+pub(crate) fn ai_assistance_settings(text: &str) -> Result<Option<AiAssistanceSettings>, String> {
+    ConfigFile::parse(text, Path::new(FILE_NAME))
+        .map(|f| f.ai_assistance)
         .map_err(|e| e.to_string())
 }
 

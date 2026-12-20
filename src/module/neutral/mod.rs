@@ -10,6 +10,7 @@
 //! Files are read from `HEAD` (`git ls-tree`, `git show`), as the Rust checks analyse `HEAD`, so a dirty working tree changes
 //! nothing. A project that is not a git repository with a commit is an error for every rule, never a clean run.
 
+mod aih007;
 mod api008;
 mod architecture_ratchet;
 mod ci_security;
@@ -322,6 +323,10 @@ const RULES: &[Rule] = &[
         judge: api008::judge,
     },
     Rule {
+        id: "AIH-007",
+        judge: aih007::judge,
+    },
+    Rule {
         id: "EXT-007",
         judge: ext007::judge,
     },
@@ -596,10 +601,10 @@ pub fn opt_in_rule_ids() -> &'static [&'static str] {
         "REL-007", "ERR-001", "TYP-006", "EXT-002", "TYP-005", "RDB-004", "RDB-007", "PRF-003",
         "PRF-005", "COR-007", "COR-003", "EXT-001", "CON-005", "ERR-011", "CON-008", "REL-001",
         "EFX-002", "CON-011", "OPS-003", "ERR-009", "TST-006", "TST-004", "TST-009", "SUP-010",
-        "EFX-007", "CON-010", "REL-009", "TYP-002", "EXT-004", "COR-006", "API-008", "CON-012",
-        "RDB-003", "SUP-021", "COR-012", "DOC-003", "PRF-006", "MOD-007", "EFX-005", "RDB-002",
-        "OPS-002", "TYP-004", "ERR-007", "OPS-007", "ERR-002", "REL-002", "ERR-003", "ERR-005",
-        "SEC-001", "COR-002", "SUP-019", "REL-006", "EXT-005", "DOC-007", "OPS-001",
+        "AIH-007", "EFX-007", "CON-010", "REL-009", "TYP-002", "EXT-004", "COR-006", "API-008",
+        "CON-012", "RDB-003", "SUP-021", "COR-012", "DOC-003", "PRF-006", "MOD-007", "EFX-005",
+        "RDB-002", "OPS-002", "TYP-004", "ERR-007", "OPS-007", "ERR-002", "REL-002", "ERR-003",
+        "ERR-005", "SEC-001", "COR-002", "SUP-019", "REL-006", "EXT-005", "DOC-007", "OPS-001",
     ]
 }
 
@@ -679,6 +684,35 @@ impl BaseTree {
                     .collect();
                 paths.sort();
                 paths
+            }
+        }
+    }
+
+    /// The commits of the branch: those reachable from `HEAD` and not from the base, merges left out, newest first, each as
+    /// `(abbreviated hash, full message)`. `None` when git cannot say (or the base is held in memory, in unit tests).
+    pub(crate) fn commit_messages(&self) -> Option<Vec<(String, String)>> {
+        match &self.source {
+            #[cfg(test)]
+            BaseSource::Memory(_) => None,
+            BaseSource::Git { root, sha } => {
+                let output = crate::conformance::git_command(root)
+                    .args(["log", "--no-merges", "--format=%h%x1f%B%x1e"])
+                    .arg(format!("{sha}..HEAD"))
+                    .output()
+                    .ok()?;
+                if !output.status.success() {
+                    return None;
+                }
+                let text = String::from_utf8_lossy(&output.stdout).into_owned();
+                Some(
+                    text.split('\u{1e}')
+                        .filter_map(|record| {
+                            let (hash, message) =
+                                record.trim_start_matches('\n').split_once('\u{1f}')?;
+                            Some((hash.to_string(), message.to_string()))
+                        })
+                        .collect(),
+                )
             }
         }
     }
@@ -1084,6 +1118,7 @@ const PROVEN: &[&str] = &[
     "RDB-003",
     "SUP-021",
     "API-008",
+    "AIH-007",
     "EXT-007",
     "CON-010",
     "CON-012",

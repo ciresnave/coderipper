@@ -377,7 +377,9 @@ fn judge_one(
         );
     }
     copy_fixture(dir, &project)?;
-    git_commit_all(&project)
+    let message = std::fs::read_to_string(dir.join(COMMIT_MESSAGE_FILE))
+        .map_or_else(|_| "fixture".to_string(), |m| m.trim().to_string());
+    git_commit_with(&project, &message)
         .with_context(|| format!("{name}: could not make the fixture a git repository"))?;
     // a rule that compares the project with another repository (WSP-006): the fixture's `.sibling` directory becomes `../sibling`
     let sibling = dir.join(SIBLING_DIR);
@@ -549,6 +551,11 @@ const HISTORY_DIR: &str = ".history";
 /// The directory of a fixture that holds a second repository, put beside the project as `../sibling`.
 const SIBLING_DIR: &str = ".sibling";
 
+/// A fixture's `.commit-message` file holds the message of the commit that holds the fixture (default `fixture`), for a rule that
+/// reads commit messages (AIH-007). It lives in the project, not in `expect.toml`, so the controls that put one project's files
+/// into the other's directory carry the message with them. The file itself is not part of the project.
+const COMMIT_MESSAGE_FILE: &str = ".commit-message";
+
 /// The step directories of a fixture's `.history`, in name order (none when it has no history).
 fn history_steps(from: &Path) -> anyhow::Result<Vec<std::path::PathBuf>> {
     let dir = from.join(HISTORY_DIR);
@@ -574,7 +581,8 @@ fn copy_tree(from: &Path, to: &Path, top: bool) -> anyhow::Result<()> {
             && (name == "expect.toml"
                 || name == BASELINE_DIR
                 || name == HISTORY_DIR
-                || name == SIBLING_DIR)
+                || name == SIBLING_DIR
+                || name == COMMIT_MESSAGE_FILE)
         {
             continue;
         }
@@ -655,6 +663,10 @@ pub(crate) fn git_command(dir: &Path) -> Command {
 }
 
 fn git_commit_all(dir: &Path) -> anyhow::Result<()> {
+    git_commit_with(dir, "fixture")
+}
+
+fn git_commit_with(dir: &Path, message: &str) -> anyhow::Result<()> {
     let git = |args: &[&str]| -> anyhow::Result<()> {
         let output = git_command(dir).args(args).output()?;
         if !output.status.success() {
@@ -682,7 +694,7 @@ fn git_commit_all(dir: &Path) -> anyhow::Result<()> {
         "commit",
         "-q",
         "-m",
-        "fixture",
+        message,
     ])
 }
 
