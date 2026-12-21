@@ -3,4 +3,4 @@
 [[expect]]
 rule = "SUP-013"
 file = "core/Cargo.toml"
-line = 7
+line = 8
