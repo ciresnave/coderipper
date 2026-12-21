@@ -6,6 +6,10 @@ to crates.io on 2026-10-12** (the PM read `yanked=false` back); crates.io also l
 yanked (read from the registry API on 2026-10-14), though their entries below still say "proposed"; 0.3.0 - 0.6.2 were not published, and none of these is
 recorded here as tagged on GitHub: the earlier ones are the versions of `main` at each merge.
 
+## 0.53.1 - 2026-12-20 (proposed, Change)
+
+**AIH-007 is built, opt-in: AI-assisted commits are marked in their trailers.** With `[ai_assistance] trailer = "Assisted-by"` (any key) in `.coderipper.toml`, each commit of the branch since the merge-base must end with a `<key>: <value>` trailer line; a commit without one is Info. It never reads the value, never judges whether an assistant was used, and runs only when asked for by id (`check AIH-007`). The conformance fixtures can now set the message of the commit that holds them (`commit_message` in `expect.toml`).
+
 ## 0.53.0 - 2026-12-19 (proposed, Breaking: a new default-on rule)
 
 `DOC-008` becomes an alias of `WSP-012` (`version-and-changelog`): the name still works in `--only` and `[[allow]]` and is read as `WSP-012`, and its catalog record is removed.
