@@ -37,7 +37,7 @@ const SYSTEM_FILE_NAME: &str = "coderipper.toml";
 /// What a repository's own file may set. Everything else is skipped with a warning. Adding a key here is a deliberate act and a
 /// CHANGELOG line: a key wrongly added cannot be taken back.
 pub(crate) const REPOSITORY_MAY_SET: &str =
-    "[[allow]], [[tracks]], [[internal_library]], [[sibling_repository]], [[interface]], [[skip_member]], [[cli_waiver]], [buf], [reachability], [architecture], [sup016], [perf], [api], [tiers], [ai_assistance], [sup013], [[audited_dependency]], [[isolated_dependency]] and profile";
+    "[[allow]], [[tracks]], [[internal_library]], [[sibling_repository]], [[interface]], [[skip_member]], [[cli_waiver]], [buf], [reachability], [architecture], [sup016], [perf], [api], [tiers], [ai_assistance], [sup013], [[audited_dependency]], [[isolated_dependency]], [[invariant]] and profile";
 
 /// How findings are written to stdout (`--message-format`, and the key of the same name).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
@@ -159,6 +159,9 @@ pub(crate) struct ConfigFile {
     /// `[[isolated_dependency]]`: crates whose calls must go through a declared breaker or bulkhead, read by `REL-011` (see [`IsolatedDependency`]).
     #[serde(default)]
     pub isolated_dependency: Vec<IsolatedDependency>,
+    /// `[[invariant]]`: the invariants a repository says it has written down and enforced, read by `TYP-008` (see [`Invariant`]).
+    #[serde(default)]
+    pub invariant: Vec<Invariant>,
     /// `[arc009]`: the base revision and the budget of `ARC-009`, architectural drift (see [`Arc009Settings`]).
     #[serde(default)]
     pub arc009: Option<Arc009Settings>,
@@ -570,6 +573,27 @@ pub(crate) struct IsolatedDependency {
 pub(crate) fn isolated_dependencies(text: &str) -> Result<Vec<IsolatedDependency>, String> {
     ConfigFile::parse(text, Path::new(FILE_NAME))
         .map(|f| f.isolated_dependency)
+        .map_err(|e| e.to_string())
+}
+
+/// One `[[invariant]]` entry of `TYP-008`: an invariant that is written down in one place and enforced in another. Read from the
+/// repository's own file only.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct Invariant {
+    /// The invariant's name, as the document and the code say it (matched as written, case included).
+    pub name: String,
+    /// The tracked file that states it.
+    pub written: String,
+    /// Tracked Rust files that enforce it: one must name the invariant and hold an assertion or a property test.
+    #[serde(default)]
+    pub enforced_in: Vec<String>,
+}
+
+/// The `[[invariant]]` entries of a `.coderipper.toml` text, or an error message when the file does not parse.
+pub(crate) fn invariants(text: &str) -> Result<Vec<Invariant>, String> {
+    ConfigFile::parse(text, Path::new(FILE_NAME))
+        .map(|f| f.invariant)
         .map_err(|e| e.to_string())
 }
 

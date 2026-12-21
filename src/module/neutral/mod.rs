@@ -110,6 +110,7 @@ mod typ004;
 mod typ005;
 mod typ006;
 mod typ007;
+mod typ008;
 #[cfg(test)]
 mod variants;
 mod version_changelog;
@@ -473,6 +474,10 @@ const RULES: &[Rule] = &[
         judge: rel006::judge,
     },
     Rule {
+        id: "TYP-008",
+        judge: typ008::judge,
+    },
+    Rule {
         id: "REL-011",
         judge: rel011::judge,
     },
@@ -615,7 +620,7 @@ pub fn opt_in_rule_ids() -> &'static [&'static str] {
         "API-008", "CON-012", "RDB-003", "SUP-021", "COR-012", "DOC-003", "PRF-006", "MOD-007",
         "EFX-005", "RDB-002", "OPS-002", "TYP-004", "ERR-007", "OPS-007", "ERR-002", "REL-002",
         "ERR-003", "ERR-005", "SEC-001", "COR-002", "SUP-019", "REL-006", "EXT-005", "DOC-007",
-        "OPS-001", "REL-011",
+        "OPS-001", "REL-011", "TYP-008",
     ]
 }
 
@@ -1057,6 +1062,7 @@ const READS_ONLY: &[(&str, &[&str])] = &[
     ("REL-006", &["rust", "typescript"]),
     ("REL-009", &["rust"]),
     ("REL-011", &["rust"]),
+    ("TYP-008", &["rust"]),
     ("TYP-001", &["rust"]),
     ("TYP-002", &["rust"]),
     ("test-artifact-path", &["rust"]),
@@ -1185,6 +1191,7 @@ const PROVEN: &[&str] = &[
     "REL-006",
     "REL-009",
     "REL-011",
+    "TYP-008",
     "TYP-001",
     "TYP-002",
     "COR-006",

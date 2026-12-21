@@ -168,6 +168,7 @@ default_severity = "low"
 confidence_class = "low"
 kb_refs = []
 remediation = "Document the invariant next to the type and add the check that guarantees it; make the two agree."
+checked_today = "Opt-in: it runs when asked for by id. With [[invariant]] entries (name, written, enforced_in) in .coderipper.toml, one Low, Low-confidence finding per invariant and half: not written down (the written file is not tracked or never names the invariant) and not enforced (none of the enforced_in Rust files both names the invariant and holds an assert-family macro, debug_assert, proptest or quickcheck). Not judged: that the assertion checks this invariant, enforcement by a type alone, invariants the repository did not list; a file that does not parse is a note; a repository with no entry is not applicable, never clean."
 related = ["MOD-010", "TYP-006"]
 lifecycle = "experimental"
 

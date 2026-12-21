@@ -1,0 +1,4 @@
+[[invariant]]
+name = "balance_never_negative"
+written = "docs/invariants.md"
+enforced_in = ["src/account.rs"]

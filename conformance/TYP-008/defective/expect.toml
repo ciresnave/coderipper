@@ -1,0 +1,6 @@
+# The seeded defect: the invariant is written down but nothing enforces it.
+
+[[expect]]
+rule = "TYP-008"
+file = "src/account.rs"
+line = 1
