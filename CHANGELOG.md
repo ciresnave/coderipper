@@ -6,6 +6,14 @@ to crates.io on 2026-10-12** (the PM read `yanked=false` back); crates.io also l
 yanked (read from the registry API on 2026-10-14), though their entries below still say "proposed"; 0.3.0 - 0.6.2 were not published, and none of these is
 recorded here as tagged on GitHub: the earlier ones are the versions of `main` at each merge.
 
+## 0.53.2 - 2026-12-22 (proposed, Change)
+
+**REL-011 is built, opt-in: breakers and bulkheads where required.** With `[[isolated_dependency]]` entries (`crate`, `through`, optional `exempt`) in `.coderipper.toml`, a first-party Rust file that uses the crate and never names the declared breaker (the last segment of `through`) is a Low finding at its first use of the crate. It reads the file, not the call graph, so it is low confidence, skips vendored code and tests, takes the wrapper itself in `exempt`, and runs only when asked for by id (`check REL-011`).
+
+**SUP-013 is built, opt-in: only audited versions in sensitive tiers.** With `[sup013] sensitive = ["<package dir>"]` and `[[audited_dependency]]` entries (`name`, `version`, `by`) in `.coderipper.toml`, every registry or git version of a dependency that a sensitive Cargo package declares directly needs an entry naming that exact version and an auditor; a version without one is a Medium finding at its dependency line. It trusts the list (it cannot see an audit), skips dev-dependencies and transitive dependencies, and runs only when asked for by id (`check SUP-013`).
+
+**TYP-008 is built, opt-in: invariants are written down and checked.** With `[[invariant]]` entries (`name`, `written`, `enforced_in`) in `.coderipper.toml`, an invariant whose `written` file never names it is a Low finding, and so is one that none of its `enforced_in` Rust files both names and enforces with an assertion (`assert!` family, `debug_assert!`) or a property test (`proptest!`, `quickcheck!`). It does not read the condition, so it is low confidence; enforcement by a type alone is not seen; it runs only when asked for by id (`check TYP-008`).
+
 ## 0.53.1 - 2026-12-20 (proposed, Change)
 
 **AIH-007 is built, opt-in: AI-assisted commits are marked in their trailers.** With `[ai_assistance] trailer = "Assisted-by"` (any key) in `.coderipper.toml`, each commit of the branch since the merge-base must end with a `<key>: <value>` trailer line; a commit without one is Info. It never reads the value, never judges whether an assistant was used, and runs only when asked for by id (`check AIH-007`). The conformance fixtures can now set the message of the commit that holds them (`commit_message` in `expect.toml`).
