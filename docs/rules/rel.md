@@ -80,7 +80,7 @@ Toxiproxy for REL-008).
 | REL-008 | Fault-injection tests for declared failures | X | catalog record; no check yet (needs execution of tests; Toxiproxy-style tooling) |
 | REL-009 | Monotonic clocks for durations | P | built in part (Rust, `syn`, outside tests; `.elapsed()` on a local bound from `SystemTime::now()`, or `.duration_since()` between two such readings, never `duration_since(UNIX_EPOCH)` or the age of a stored timestamp, Low severity, Medium confidence; opt-in (`check REL-009`); a start time held in a field or passed in is not followed, other clock crates and languages are not read) |
 | REL-010 | Crash-recovery tests for stateful components | X | catalog record; no check yet (needs execution of a crash harness) |
-| REL-011 | Breakers and bulkheads where required | A | catalog record; no check yet (needs a declared architecture) |
+| REL-011 | Breakers and bulkheads where required | A | built, opt-in: with `[[isolated_dependency]]` entries (crate, through, exempt), a Rust file that uses the crate and never names the declared breaker is Low |
 | REL-012 | SLO conformance checked at runtime | X | catalog record; no check yet (needs execution and live telemetry) |
 
 ## Further reading

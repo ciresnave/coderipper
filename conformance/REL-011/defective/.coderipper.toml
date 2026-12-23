@@ -1,0 +1,4 @@
+[[isolated_dependency]]
+crate = "reqwest"
+through = "resilience::guarded"
+exempt = ["src/resilience.rs"]

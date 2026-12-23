@@ -1,0 +1,12 @@
+[sup013]
+sensitive = ["core"]
+
+[[audited_dependency]]
+name = "ring"
+version = "0.17.8"
+by = "A. Reviewer"
+
+[[audited_dependency]]
+name = "serde"
+version = "1.0.200"
+by = "B. Reviewer"

@@ -76,7 +76,7 @@ None of these rules is run by the current release. The notes say what is planned
 | TYP-005 | Money and exact amounts avoid binary floats | P | no check yet; planned: native check inside money-tagged modules, which needs a declared architecture of tagged modules |
 | TYP-006 | No unwrap or null assertions on production paths | P | built in part, **opt-in** (runs when named, in no profile): native, Rust only, `syn`, outside tests; `.unwrap()` and `.expect(..)` with no written invariant (a comment beginning `INVARIANT`, `SAFETY` or `UNWRAP-OK`, or an `expect` message that states why it cannot fail), one Medium finding per file at high confidence naming the first site and the count; 517 unjustified calls in 125 files over eight repositories on the portfolio run, which is why it is not default-on; TypeScript (`no-non-null-assertion`) and Python (Pyright) planned |
 | TYP-007 | Boolean blindness in signatures | P | built in part (Rust, `syn`: a function (free, inherent method, trait declaration) with two or more bare `bool` parameters, one Low finding at its name; trait-impl methods are not read; a bare `bool` return is not judged; default on in `extended` and `portfolio`, advisory, Medium confidence) |
-| TYP-008 | Invariants are written down and checked | P | no check yet; planned: native presence check of docs versus enforcement; consistency needs an LLM |
+| TYP-008 | Invariants are written down and checked | P | built, opt-in: with `[[invariant]]` entries (name, written, enforced_in), an invariant not named in its document, or named in no listed Rust file that asserts, is Low |
 | TYP-009 | State machines make transitions explicit | P | no check yet; planned: native check for TypeScript and Python; Rust needs a model or tests |
 
 ## Further reading

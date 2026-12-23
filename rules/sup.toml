@@ -315,6 +315,7 @@ default_severity = "medium"
 confidence_class = "low"
 kb_refs = []
 remediation = "Audit the version and record the result, or replace the dependency with something already audited."
+checked_today = "Opt-in: it runs when asked for by id. With [sup013] sensitive = [package directories] and [[audited_dependency]] entries (name, version, by) in .coderipper.toml, every dependency a sensitive package declares directly (dependencies, build-dependencies and their target forms; not dev-dependencies) is looked up in the tracked Cargo.lock; each registry or git version of it needs an entry with that name, that exact version and a non-empty by. One Medium finding per unaudited version, at the dependency line of the package manifest. A sensitive entry with no tracked Cargo.toml is a finding. Not judged: what an audit found or whether it was done, transitive dependencies, non-Rust ecosystems; a repository with no [sup013] list or no tracked Cargo.lock is not applicable, never clean."
 related = ["SUP-002"]
 lifecycle = "experimental"
 
