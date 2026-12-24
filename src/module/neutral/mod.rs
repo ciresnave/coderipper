@@ -68,6 +68,7 @@ mod prf005;
 mod prf006;
 mod prf020;
 pub(crate) use prf006::has_benchmark;
+pub(crate) mod py_source;
 mod rdb002;
 mod rdb003;
 mod rdb004;
@@ -1024,6 +1025,7 @@ const READS_ONLY: &[(&str, &[&str])] = &[
     ("ERR-005", &["rust", "typescript"]),
     ("SEC-001", &["rust"]),
     ("SEC-005", &["rust"]),
+    ("SEC-004", &["rust"]),
     ("EXT-003", &["rust"]),
     ("TYP-007", &["rust"]),
     ("SUP-006", &["rust"]),
