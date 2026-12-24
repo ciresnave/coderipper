@@ -9,24 +9,25 @@ pub(crate) fn is_source(path: &str) -> bool {
     if !lower.ends_with(".py") {
         return false;
     }
+    // a directory named for conformance (`conformance`, `conformance-python`, ...) holds seeded defects, not first-party code
     let skipped_dir = |seg: &str| {
-        matches!(
-            seg,
-            "venv"
-                | ".venv"
-                | "site-packages"
-                | "__pycache__"
-                | "node_modules"
-                | "vendor"
-                | "vendored"
-                | "third_party"
-                | "dist"
-                | "build"
-                | "tests"
-                | "test"
-                | "fixtures"
-                | "conformance"
-        )
+        seg.starts_with("conformance")
+            || matches!(
+                seg,
+                "venv"
+                    | ".venv"
+                    | "site-packages"
+                    | "__pycache__"
+                    | "node_modules"
+                    | "vendor"
+                    | "vendored"
+                    | "third_party"
+                    | "dist"
+                    | "build"
+                    | "tests"
+                    | "test"
+                    | "fixtures"
+            )
     };
     let mut parts = lower.split('/');
     let file = parts.next_back().unwrap_or("");
@@ -55,6 +56,8 @@ mod tests {
             "venv/a.py",
             "build/lib/a.py",
             "third_party/a.py",
+            "conformance-python/SEC-004/defective/src/app.py",
+            "conformance/ERR-001/defective/a.py",
             "README.md",
         ] {
             assert!(!is_source(no), "{no}");
