@@ -6,6 +6,10 @@ to crates.io on 2026-10-12** (the PM read `yanked=false` back); crates.io also l
 yanked (read from the registry API on 2026-10-14), though their entries below still say "proposed"; 0.3.0 - 0.6.2 were not published, and none of these is
 recorded here as tagged on GitHub: the earlier ones are the versions of `main` at each merge.
 
+## 0.54.0 - 2026-12-23 (proposed, Breaking: rules that read TypeScript now read JavaScript)
+
+**JavaScript is first-party source (ROADMAP item 12, first slice).** `.js`, `.jsx`, `.mjs` and `.cjs` files are read by every rule that reads TypeScript (the TypeScript module's six rules and the neutral rules with a TypeScript reading), using the same tree-sitter grammar as `.tsx`. Minified and bundled files (`.min.js`, `.bundle.js`), `dist/`, `build/`, `node_modules/` and test files are skipped, as for TypeScript. A repository with JavaScript can now see findings from default-on rules that it did not see before; waive one with an `[[allow]]` entry. The coverage report still names the family `typescript`; a separate `javascript` language entry in the catalog is not built yet.
+
 ## 0.53.2 - 2026-12-22 (proposed, Change)
 
 **REL-011 is built, opt-in: breakers and bulkheads where required.** With `[[isolated_dependency]]` entries (`crate`, `through`, optional `exempt`) in `.coderipper.toml`, a first-party Rust file that uses the crate and never names the declared breaker (the last segment of `through`) is a Low finding at its first use of the crate. It reads the file, not the call graph, so it is low confidence, skips vendored code and tests, takes the wrapper itself in `exempt`, and runs only when asked for by id (`check REL-011`).

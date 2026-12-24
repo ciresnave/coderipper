@@ -777,11 +777,23 @@ mod tests {
             "src/a.spec.tsx",
             "tests/a.ts",
             "src/__tests__/a.ts",
-            "src/a.js",
+            "dist/a.js",
+            "public/vendor.min.js",
+            "public/app.bundle.js",
+            "src/a.test.js",
+            "src/a.spec.mjs",
+            "node_modules/x/index.js",
         ] {
             assert!(!is_source(skipped), "{skipped}");
         }
         assert!(is_source("src/a.ts") && is_source("src/a.mts") && is_source("web/B.tsx"));
+        // JavaScript is first-party source too (ROADMAP item 12)
+        assert!(
+            is_source("src/a.js")
+                && is_source("src/a.mjs")
+                && is_source("src/a.cjs")
+                && is_source("web/B.jsx")
+        );
     }
 
     #[test]
