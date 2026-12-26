@@ -673,9 +673,12 @@ fn conformance_command(
     message_format: MessageFormat,
 ) -> anyhow::Result<u8> {
     use crate::conformance::{run, Options, Verdict};
-    if !matches!(module, "rust" | "typescript" | "neutral" | "delegated") {
+    if !matches!(
+        module,
+        "rust" | "typescript" | "python" | "neutral" | "delegated"
+    ) {
         return Err(UsageError(format!(
-            "no module named \"{module}\"; the built-in modules are \"rust\", \"typescript\", \"neutral\" and \"delegated\""
+            "no module named \"{module}\"; the built-in modules are \"rust\", \"typescript\", \"python\", \"neutral\" and \"delegated\""
         ))
         .into());
     }
@@ -684,6 +687,7 @@ fn conformance_command(
         "neutral" => crate::module::neutral_rule_ids(),
         "delegated" => crate::module::delegated_rule_ids(),
         "typescript" => crate::module::typescript_rule_ids(),
+        "python" => crate::module::python_rule_ids(),
         _ => checks.iter().map(|c| c.id()).collect(),
     };
     if let Some(wanted) = &rule {
@@ -706,8 +710,10 @@ fn conformance_command(
     let neutral = crate::module::NeutralModule::new();
     let delegated = crate::module::DelegatedModule::new(tools);
     let typescript = crate::module::TypeScriptModule::new();
+    let python = crate::module::PythonModule::new();
     let module: &dyn crate::module::Module = match module {
         "typescript" => &typescript,
+        "python" => &python,
         "neutral" => &neutral,
         "delegated" => &delegated,
         _ => &rust,
@@ -1193,9 +1199,12 @@ fn run_and_report(args: RunArgs, conf: &Conf) -> anyhow::Result<u8> {
     let found_languages = crate::coverage::unchecked_languages(&ctx.project_root);
     let typescript_present =
         typescript_served && found_languages.iter().any(|u| u.language == "typescript");
+    // the Python module is served under `extended` as well (ROADMAP item 8, P5)
+    let python_present =
+        typescript_served && found_languages.iter().any(|u| u.language == "python");
     let unchecked: Vec<_> = found_languages
         .into_iter()
-        .filter(|u| !(typescript_served && u.language == "typescript"))
+        .filter(|u| !(typescript_served && (u.language == "typescript" || u.language == "python")))
         .collect();
     let summary_project = ctx
         .project_root
@@ -1210,6 +1219,7 @@ fn run_and_report(args: RunArgs, conf: &Conf) -> anyhow::Result<u8> {
             &result,
             &unchecked,
             typescript_present,
+            python_present,
             profile == Profile::Extended,
             &tools,
         )
@@ -1569,12 +1579,14 @@ fn coverage_reports(
     result: &crate::RunResult,
     unchecked: &[crate::coverage::UncheckedLanguage],
     typescript_present: bool,
+    python_present: bool,
     with_neutral: bool,
     tools: &crate::tools::ToolEnv,
 ) -> Vec<crate::coverage::LanguageCoverage> {
     use crate::coverage::{for_missing_module_with, for_module};
     use crate::module::{
-        Composite, DelegatedModule, Module, NeutralModule, RustModule, TypeScriptModule,
+        Composite, DelegatedModule, Module, NeutralModule, PythonModule, RustModule,
+        TypeScriptModule,
     };
     let catalog = crate::catalog::Catalog::builtin();
     let checks = crate::registered_checks();
@@ -1584,7 +1596,8 @@ fn coverage_reports(
     // ... and so do the delegated rules, for the tools that are installed here (a claim without its tool is a gap, not coverage).
     let delegated = DelegatedModule::new(tools.clone());
     let typescript = TypeScriptModule::new();
-    let composite = Composite::new(vec![&rust, &typescript, &neutral, &delegated]);
+    let python = PythonModule::new();
+    let composite = Composite::new(vec![&rust, &typescript, &python, &neutral, &delegated]);
     let serving: &dyn Module = if with_neutral { &composite } else { &rust };
     let mut reports = Vec::new();
     if let Ok(hello) = serving.describe() {
@@ -1608,6 +1621,18 @@ fn coverage_reports(
                 catalog,
                 &hello,
                 "typescript",
+                Some(&result.outcomes),
+            ));
+        }
+    }
+    if python_present {
+        let py_view = Composite::new(vec![&python, &neutral, &delegated]);
+        let py_serving: &dyn Module = if with_neutral { &py_view } else { &python };
+        if let Ok(hello) = py_serving.describe() {
+            reports.push(for_module(
+                catalog,
+                &hello,
+                "python",
                 Some(&result.outcomes),
             ));
         }

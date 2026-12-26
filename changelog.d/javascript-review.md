@@ -1,0 +1,3 @@
+kind: Change
+---
+**JavaScript reading, review fixes (ROADMAP item 12).** A minified or bundled file is now skipped in every JavaScript spelling, not only three (`.min.cjs`, `.min.jsx`, `.bundle.mjs` and `.bundle.cjs` join `.min.js`, `.min.mjs` and `.bundle.js`): any `.min.` or `.bundle.` infix in the file name marks it as generated. REL-006 credits a shutdown handler written in a `.jsx` file. EXT-005's header no longer says JavaScript is not judged: inheritance chains are read in `.js`, `.jsx`, `.mjs` and `.cjs`; only the `protected` half has nothing to read there. A unit test pins that JSX inside a `.js` file parses with the grammar chosen for it.

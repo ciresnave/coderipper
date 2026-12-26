@@ -14,11 +14,11 @@ pub(crate) fn is_source(path: &str) -> bool {
     let lower = path.to_ascii_lowercase();
     let ext = lower.rsplit('.').next().unwrap_or("");
     // a declaration file holds no code, and a minified or bundled file is generated, not written
+    let name = lower.rsplit('/').next().unwrap_or("");
     if !EXTENSIONS.contains(&ext)
         || lower.ends_with(".d.ts")
-        || lower.ends_with(".min.js")
-        || lower.ends_with(".min.mjs")
-        || lower.ends_with(".bundle.js")
+        || name.contains(".min.")
+        || name.contains(".bundle.")
     {
         return false;
     }
@@ -55,5 +55,56 @@ pub(crate) fn language_for(path: &str) -> Language {
         tree_sitter_typescript::LANGUAGE_TSX.into()
     } else {
         tree_sitter_typescript::LANGUAGE_TYPESCRIPT.into()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn minified_and_bundled_files_are_generated_in_every_javascript_spelling() {
+        for generated in [
+            "public/vendor.min.js",
+            "public/vendor.min.cjs",
+            "public/vendor.min.mjs",
+            "web/widget.min.jsx",
+            "public/app.bundle.js",
+            "public/app.bundle.mjs",
+            "public/app.bundle.cjs",
+        ] {
+            assert!(!is_source(generated), "{generated}");
+        }
+        // controls: the plain names of the same extensions are first-party source, and a directory named `min` is not a marker
+        for written in [
+            "src/vendor.js",
+            "src/vendor.cjs",
+            "src/widget.jsx",
+            "min/a.js",
+            "src/admin.mjs",
+        ] {
+            assert!(is_source(written), "{written}");
+        }
+    }
+
+    #[test]
+    fn jsx_in_a_javascript_file_parses_with_the_grammar_chosen_for_it() {
+        let source = "const view = <div className=\"a\">{name}</div>;\n";
+        for path in [
+            "src/a.js",
+            "src/a.jsx",
+            "src/a.mjs",
+            "src/a.cjs",
+            "src/a.tsx",
+        ] {
+            let mut parser = tree_sitter::Parser::new();
+            parser.set_language(&language_for(path)).unwrap();
+            let tree = parser.parse(source, None).unwrap();
+            assert!(!tree.root_node().has_error(), "{path}");
+        }
+        // control (the grammar-swap mutant): the plain TypeScript grammar cannot read the same text
+        let mut parser = tree_sitter::Parser::new();
+        parser.set_language(&language_for("src/a.ts")).unwrap();
+        assert!(parser.parse(source, None).unwrap().root_node().has_error());
     }
 }

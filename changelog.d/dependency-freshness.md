@@ -1,0 +1,3 @@
+kind: Change
+---
+**Dependencies at their latest compatible versions** (the lockfile only; no requirement changed): anyhow 1.0.105, clap 4.6.10, sha2 0.11.3, tar 0.4.47, thiserror 2.0.24, toml 1.2.3, tree-sitter 0.27.3 and zip 9.10.1. `ureq` 3.6.0 is taken with its provider-free TLS (`rustls-no-provider`, `rustls-webpki-roots`) and the pure-Rust `ring` provider selected through `rustls`, so the lockfile holds no `aws-lc-rs` or `aws-lc-sys` and the build needs no cmake (`ring` still needs a C compiler, as it did before). 27 transitive crates are brought to their latest too. The older pins in the `conformance/` fixtures are seeded on purpose and stay.
