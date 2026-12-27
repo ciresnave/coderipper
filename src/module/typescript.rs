@@ -231,7 +231,7 @@ fn float_equalities(root: Node<'_>, text: &str) -> Vec<u32> {
             if matches!(op, Some("==" | "===" | "!=" | "!==")) {
                 let l = node.child_by_field_name("left");
                 let r = node.child_by_field_name("right");
-                if l.is_some_and(&fractional) || r.is_some_and(&fractional) {
+                if l.is_some_and(fractional) || r.is_some_and(fractional) {
                     found.push(u32::try_from(node.start_position().row + 1).unwrap_or(u32::MAX));
                 }
             }
@@ -353,7 +353,7 @@ fn secrets_in_errors(root: Node<'_>, text: &str) -> Vec<u32> {
                 if let Some(t) = first.filter(|t| t.kind() == "template_string") {
                     let mut cursor = t.walk();
                     let hit = t.children(&mut cursor).any(|c| {
-                        c.kind() == "template_substitution" && c.named_child(0).is_some_and(&secret)
+                        c.kind() == "template_substitution" && c.named_child(0).is_some_and(secret)
                     });
                     if hit {
                         found
