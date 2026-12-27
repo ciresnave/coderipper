@@ -111,12 +111,21 @@ fn the_newest_published_version_is_read_from_the_index_and_a_yanked_one_is_not_n
 }
 
 #[test]
+#[allow(deprecated)] // rustls' ring provider: the only pure-Rust one; see `tools::tls_config`
 fn the_workflow_installs_the_newest_published_release() {
     // the network read runs in the scheduled `release-drift.yml`, which sets this; a developer's `cargo test` does not reach crates.io
     if std::env::var("CODERIPPER_RELEASE_CHECK").as_deref() != Ok("1") {
         return;
     }
+    // ureq 3.6 takes no TLS provider from feature flags; name the pure-Rust one, as the program does.
+    let tls = ureq::tls::TlsConfig::builder()
+        .provider(ureq::tls::TlsProvider::Rustls)
+        .unversioned_rustls_crypto_provider(std::sync::Arc::new(
+            rustls::crypto::ring::default_provider(),
+        ))
+        .build();
     let agent: ureq::Agent = ureq::Agent::config_builder()
+        .tls_config(tls)
         .timeout_global(Some(std::time::Duration::from_secs(60)))
         .build()
         .into();

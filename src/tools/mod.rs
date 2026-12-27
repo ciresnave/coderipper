@@ -348,6 +348,22 @@ fn worth_retrying(error: &ureq::Error) -> bool {
     }
 }
 
+/// The TLS settings every HTTPS request of this program uses: rustls with the pure-Rust `ring` provider. ureq 3.6
+/// never picks a provider from feature flags alone (it panics without one), and the aws-lc-rs provider is a C build we
+/// do not take, so the provider is named here.
+/// rustls deprecates its `ring` provider (0.23.48) for lacking post-quantum key exchange; the only provider that has it is
+/// aws-lc-rs, which the PM ruled out (2026-12-26), so the deprecated one is the chosen one.
+#[cfg(feature = "cli")]
+#[allow(deprecated)]
+pub(crate) fn tls_config() -> ureq::tls::TlsConfig {
+    ureq::tls::TlsConfig::builder()
+        .provider(ureq::tls::TlsProvider::Rustls)
+        .unversioned_rustls_crypto_provider(std::sync::Arc::new(
+            rustls::crypto::ring::default_provider(),
+        ))
+        .build()
+}
+
 /// One attempt per entry of `waits` plus a first one. Only the download is repeated; what comes back is checked
 /// (against the lock's hash) by the caller, so a wrong file is never retried.
 #[cfg(feature = "cli")]
@@ -355,6 +371,7 @@ fn http_get_with(source: &str, waits: &[std::time::Duration]) -> Result<Vec<u8>,
     // An https source may redirect (release hosts do) but never down to http; a loopback http source never redirects.
     let secure = source.starts_with("https://");
     let agent: ureq::Agent = ureq::Agent::config_builder()
+        .tls_config(tls_config())
         .timeout_global(Some(std::time::Duration::from_secs(1800)))
         .https_only(secure)
         .max_redirects(if secure { 10 } else { 0 })
