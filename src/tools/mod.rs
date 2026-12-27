@@ -351,8 +351,8 @@ fn worth_retrying(error: &ureq::Error) -> bool {
 /// The TLS settings every HTTPS request of this program uses: rustls with the pure-Rust `ring` provider. ureq 3.6
 /// never picks a provider from feature flags alone (it panics without one), and the aws-lc-rs provider is a C build we
 /// do not take, so the provider is named here.
-/// rustls deprecates its `ring` provider (0.23.48) for lacking post-quantum key exchange; the only provider that has it is
-/// aws-lc-rs, which the PM ruled out (2026-12-26), so the deprecated one is the chosen one.
+/// rustls deprecates its `ring` provider (0.23.48, "no support for post-quantum algorithms"). CireSnave ruled to stay on
+/// ring (board 589, 2026-12-08): revisit when a pure-Rust provider with post-quantum support is usable or rustls removes ring.
 #[cfg(feature = "cli")]
 #[allow(deprecated)]
 pub(crate) fn tls_config() -> ureq::tls::TlsConfig {
