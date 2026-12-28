@@ -6,6 +6,10 @@ to crates.io on 2026-10-12** (the PM read `yanked=false` back); crates.io also l
 yanked (read from the registry API on 2026-10-14), though their entries below still say "proposed"; 0.3.0 - 0.6.2 were not published, and none of these is
 recorded here as tagged on GitHub: the earlier ones are the versions of `main` at each merge.
 
+## 0.54.2 - 2026-12-27 (proposed, Fix)
+
+**The reusable portfolio workflow installs CodeRipper 0.54.1 (was 0.52.3).** 0.54.1 is on crates.io (tag `v0.54.1`); its embedded secrets waivers and the rules added since 0.52.3 reach callers only through this pin.
+
 ## 0.54.1 - 2026-12-27 (proposed, CI)
 
 A secrets waiver for one AlarmAnt test literal (`src/pcclient.rs` line 305 at b908e825, rule `generic-api-key`), reviewed by the PM; same shape as the 07a8ff29 entry, expires 2027-03-27.
