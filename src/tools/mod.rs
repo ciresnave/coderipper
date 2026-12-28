@@ -354,7 +354,7 @@ fn worth_retrying(error: &ureq::Error) -> bool {
 /// rustls deprecates its `ring` provider (0.23.48, "no support for post-quantum algorithms"). CireSnave ruled to stay on
 /// ring (board 589, 2026-12-08): revisit when a pure-Rust provider with post-quantum support is usable or rustls removes ring.
 #[cfg(feature = "cli")]
-#[allow(
+#[expect(
     deprecated,
     reason = "rustls deprecates its ring provider, the only pure-Rust one (board 589)"
 )]

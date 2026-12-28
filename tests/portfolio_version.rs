@@ -111,7 +111,7 @@ fn the_newest_published_version_is_read_from_the_index_and_a_yanked_one_is_not_n
 }
 
 #[test]
-#[allow(
+#[expect(
     deprecated,
     reason = "rustls deprecates its ring provider, the only pure-Rust one (board 589)"
 )]
