@@ -32,16 +32,17 @@ pub fn rule_ids() -> Vec<&'static str> {
     vec![ERR_001, SEC_004, ERR_009, COR_007]
 }
 
-/// Words that name a secret when they appear in the name of an interpolated value.
+/// Words that name a secret when they appear in the name of an interpolated value: the TypeScript module's list. `token` is left
+/// out on purpose: lexers and parsers are full of tokens.
 const SECRET_WORDS: &[&str] = &[
     "password",
     "passwd",
     "secret",
-    "token",
-    "api_key",
-    "apikey",
-    "private_key",
     "credential",
+    "apikey",
+    "api_key",
+    "privatekey",
+    "private_key",
 ];
 
 /// The Python module: stateless, so it can be shared.
@@ -105,10 +106,47 @@ fn empty_excepts(root: Node<'_>) -> Vec<u32> {
     found
 }
 
-/// The 1-based lines of TLS verification switched off (`verify=False`, `ssl._create_unverified_context`, `ssl.CERT_NONE`,
-/// `check_hostname = False`) and of a broken cipher mode named (`MODE_ECB`). Names inside strings or comments are never read:
-/// only syntax nodes count.
+/// Names that are a finding wherever they are read: each means nothing but unverified TLS or the ECB mode.
+const UNSAFE_NAMES: &[&str] = &["_create_unverified_context", "CERT_NONE", "MODE_ECB"];
+
+/// HTTP clients whose `verify` argument and attribute switch certificate verification off.
+const VERIFY_CLIENTS: &[&str] = &["requests", "httpx"];
+
+/// The first segment of every module the file imports, and every name a `from ... import` brings in unrenamed.
+fn imports<'a>(root: Node<'_>, text: &'a str) -> (Vec<&'a str>, Vec<&'a str>) {
+    let (mut modules, mut names) = (Vec::new(), Vec::new());
+    let first = |n: Node<'_>| text[n.byte_range()].split('.').next().unwrap_or("");
+    for node in nodes(root) {
+        let mut cursor = node.walk();
+        match node.kind() {
+            "import_statement" => {
+                for n in node.children_by_field_name("name", &mut cursor) {
+                    modules.push(first(n.child_by_field_name("name").unwrap_or(n)));
+                }
+            }
+            "import_from_statement" => {
+                if let Some(m) = node.child_by_field_name("module_name") {
+                    modules.push(first(m));
+                }
+                for n in node.children_by_field_name("name", &mut cursor) {
+                    if n.kind() == "dotted_name" {
+                        names.push(&text[n.byte_range()]);
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+    (modules, names)
+}
+
+/// The 1-based lines of TLS verification switched off (`ssl._create_unverified_context`, `ssl.CERT_NONE`,
+/// `check_hostname = False`, and `verify=False` or `.verify = False` in a file that imports one of [`VERIFY_CLIENTS`]) and of a
+/// broken cipher mode named (`MODE_ECB`). The unsafe names are read bare too when a `from ... import` brought them in. Names
+/// inside strings or comments are never read: only syntax nodes count.
 fn crypto_misuse(root: Node<'_>, text: &str) -> Vec<u32> {
+    let (modules, names) = imports(root, text);
+    let http_client = modules.iter().any(|m| VERIFY_CLIENTS.contains(m));
     let mut found = Vec::new();
     for node in nodes(root) {
         let src = |n: Node<'_>| &text[n.byte_range()];
@@ -116,19 +154,27 @@ fn crypto_misuse(root: Node<'_>, text: &str) -> Vec<u32> {
             "keyword_argument" => {
                 let name = node.child_by_field_name("name").map(src);
                 let value = node.child_by_field_name("value").map(src);
-                name == Some("verify") && value == Some("False")
+                http_client && name == Some("verify") && value == Some("False")
             }
             "attribute" => {
                 let attr = node.child_by_field_name("attribute").map(src);
-                matches!(
-                    attr,
-                    Some("_create_unverified_context" | "CERT_NONE" | "MODE_ECB")
-                )
+                attr.is_some_and(|a| UNSAFE_NAMES.contains(&a))
+            }
+            // the name itself, imported bare; the `import` line is not a use of it
+            "identifier" => {
+                UNSAFE_NAMES.contains(&src(node))
+                    && names.contains(&src(node))
+                    && node.parent().is_some_and(|p| {
+                        !matches!(p.kind(), "attribute" | "dotted_name" | "aliased_import")
+                    })
             }
             "assignment" => {
                 let left = node.child_by_field_name("left").map(src);
                 let right = node.child_by_field_name("right").map(src);
-                left.is_some_and(|l| l.ends_with(".check_hostname")) && right == Some("False")
+                right == Some("False")
+                    && left.is_some_and(|l| {
+                        l.ends_with(".check_hostname") || (http_client && l.ends_with(".verify"))
+                    })
             }
             _ => false,
         };
@@ -421,6 +467,24 @@ mod tests {
         let src = "import requests, ssl\nrequests.get(u, verify=False)\nctx = ssl._create_unverified_context()\nctx.check_hostname = False\nctx.verify_mode = ssl.CERT_NONE\nm = AES.MODE_ECB\nnote = 'verify=False'\n# verify=False\nrequests.get(u, verify=True)\n";
         let r = read(SEC_004, &[("a.py", src)]);
         assert_eq!(lines(&r), vec![2, 3, 4, 5, 6], "{:?}", r.findings);
+    }
+
+    #[test]
+    fn verify_is_read_only_beside_an_http_client_and_bare_imported_names_are_read() {
+        let helper = "digest(data, verify=False)\njob.verify = False\n";
+        assert!(lines(&read(SEC_004, &[("a.py", helper)])).is_empty());
+        let session = "from requests import Session\ns = Session()\ns.verify = False\n";
+        assert_eq!(lines(&read(SEC_004, &[("a.py", session)])), vec![3]);
+        let bare = "from ssl import CERT_NONE\nfrom Crypto.Cipher.AES import MODE_ECB\nctx.verify_mode = CERT_NONE\nAES.new(key, MODE_ECB)\n";
+        assert_eq!(lines(&read(SEC_004, &[("a.py", bare)])), vec![3, 4]);
+        // the same words as the file's own names are not the imported ones
+        assert!(lines(&read(SEC_004, &[("a.py", "MODE_ECB = 1\nuse(MODE_ECB)\n")])).is_empty());
+    }
+
+    #[test]
+    fn a_token_is_not_a_secret_name() {
+        let src = "def f(next_token):\n    raise ValueError(f\"bad token {next_token}\")\n";
+        assert!(lines(&read(ERR_009, &[("a.py", src)])).is_empty());
     }
 
     #[test]

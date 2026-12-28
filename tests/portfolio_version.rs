@@ -111,7 +111,10 @@ fn the_newest_published_version_is_read_from_the_index_and_a_yanked_one_is_not_n
 }
 
 #[test]
-#[allow(deprecated)] // rustls' ring provider: the only pure-Rust one; see `tools::tls_config`
+#[allow(
+    deprecated,
+    reason = "rustls deprecates its ring provider, the only pure-Rust one (board 589)"
+)]
 fn the_workflow_installs_the_newest_published_release() {
     // the network read runs in the scheduled `release-drift.yml`, which sets this; a developer's `cargo test` does not reach crates.io
     if std::env::var("CODERIPPER_RELEASE_CHECK").as_deref() != Ok("1") {
