@@ -12,7 +12,7 @@
 //! the name is imported from (matched on the module's last segment). A dotted base (`models.Model`), an imported name from another
 //! package and an ambiguous name end the chain, so the count can be low and not high. Mixins and multiple bases follow the longest chain.
 //!
-//! **Not judged:** subclassing across module borders, Python attributes (the language has no `protected`), and JavaScript.
+//! **Not judged:** subclassing across module borders, Python attributes (the language has no `protected`), and a `protected` field in JavaScript (the language has no such modifier). Inheritance chains are read in `.js`, `.jsx`, `.mjs` and `.cjs` files as in TypeScript.
 //!
 //! A file the grammar cannot parse cleanly is counted in a note, never read as clean.
 

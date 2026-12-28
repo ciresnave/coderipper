@@ -1108,7 +1108,8 @@ fn run_selected_checks(
     let neutral = module::NeutralModule::new();
     let delegated = module::DelegatedModule::new(tools.clone());
     let typescript = module::TypeScriptModule::new();
-    let composite = module::Composite::new(vec![&rust, &typescript, &neutral, &delegated]);
+    let python = module::PythonModule::new();
+    let composite = module::Composite::new(vec![&rust, &typescript, &python, &neutral, &delegated]);
     let module: &dyn module::Module = &composite;
     run_module_over(
         module,

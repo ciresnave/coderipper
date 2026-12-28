@@ -13,6 +13,7 @@ mod delegate;
 mod external;
 mod neutral;
 mod protocol;
+mod python;
 mod rust;
 mod typescript;
 
@@ -31,6 +32,7 @@ pub use protocol::{
     RequestTier, RequestUnit, RuleClaim, RuleRan, RuleResult, HELLO_REASON, NOT_CONFIGURED,
     PROTOCOL, REQUEST_REASON, TOOL_UNAVAILABLE,
 };
+pub use python::{rule_ids as python_rule_ids, PythonModule};
 pub use rust::RustModule;
 pub use typescript::{rule_ids as typescript_rule_ids, TypeScriptModule};
 

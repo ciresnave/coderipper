@@ -424,6 +424,7 @@ fn published(source: &Source, fetch: &Fetch) -> Result<Vec<String>, String> {
 #[cfg(feature = "cli")]
 fn http(url: &str) -> Result<Option<Vec<u8>>, String> {
     let agent: ureq::Agent = ureq::Agent::config_builder()
+        .tls_config(crate::tools::tls_config())
         .timeout_global(Some(std::time::Duration::from_secs(20)))
         .https_only(true)
         .user_agent("coderipper")

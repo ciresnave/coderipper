@@ -129,9 +129,9 @@ fn extended_prints_the_coverage_report_and_no_stderr_line() {
         .stderr(predicate::str::contains("not checked").not());
 }
 
-/// The control for the TypeScript line above: a language that still has no module is reported as one, under the same profile.
+/// Like the TypeScript line above: Python has a module under the same profile, so it is no longer reported as one without.
 #[test]
-fn extended_still_says_no_module_for_a_language_that_has_none() {
+fn extended_reports_python_as_checked_now_that_it_has_a_module() {
     let project = common::git_repo_with(&[
         ("Cargo.toml", MANIFEST),
         ("Cargo.lock", LOCK),
@@ -151,11 +151,13 @@ name = \"x\"
 x = 1
 "),
     ]);
+    // Python has a module of its own under `extended` (ROADMAP item 8, P5): its coverage line is the module's, not a gap.
+    // The classic profile, where no module serves Python, still says "no module for python" (see the classic tests above).
     fast(&project)
         .args(["--profile", "extended"])
         .assert()
         .stdout(predicate::str::contains("coverage: python"))
-        .stdout(predicate::str::contains("no module for python"));
+        .stdout(predicate::str::contains("no module for python").not());
 }
 
 #[test]
@@ -244,6 +246,17 @@ const DELEGATED_RUST_ONLY: u64 = 2;
 
 /// The proven rules of the language-neutral module that cover `language`: read from the module's claims (a claim that names languages
 /// covers only those) and the catalog (a rule counts where its record applies to the language), so adding a rule with a fixture needs no edit here.
+/// The proven claims the Python module itself makes (ROADMAP item 8, P5).
+fn python_module_covered() -> u64 {
+    use coderipper::module::Module;
+    let hello = coderipper::module::PythonModule::new().describe().unwrap();
+    hello
+        .rules
+        .iter()
+        .filter(|r| r.proof.is_some() && r.covers_language("python"))
+        .count() as u64
+}
+
 fn neutral_covered(language: &str) -> u64 {
     use coderipper::module::Module;
     let hello = coderipper::module::NeutralModule::new().describe().unwrap();
@@ -313,9 +326,9 @@ fn json_coverage_lines_come_before_the_summary_and_follow_the_documented_shape()
     assert!(rust["run"]["clean"].as_u64().unwrap() >= 1);
     let ts = &lines[1];
     assert_eq!(ts["language"], "typescript");
-    // the TypeScript module's rules proven by conformance-typescript add to the language-neutral count: ERR-001, TYP-006, ERR-011, EXT-003, COR-007 and ERR-009 (six). SEC-004 is the sixth, but the neutral module already counts SEC-004 as covered for typescript, so it adds nothing here. It is covered on top of the
-    // language-neutral rules (the delegated rules are gaps while their tools are not installed)
-    assert_eq!(ts["covered"], neutral_covered("typescript") + 6);
+    // the TypeScript module's rules proven by conformance-typescript add to the language-neutral count: ERR-001, TYP-006, ERR-011, EXT-003, COR-007, ERR-009 and SEC-004 (seven). The neutral SEC-004 reads Rust only (READS_ONLY), so the TypeScript
+    // module's own claim is not a duplicate. They are covered on top of the language-neutral rules (the delegated rules are gaps while their tools are not installed)
+    assert_eq!(ts["covered"], neutral_covered("typescript") + 7);
     assert_eq!(
         ts["claimed_unproven"],
         delegated_count() - DELEGATED_RUST_ONLY
@@ -379,7 +392,11 @@ fn a_language_the_lockfile_rule_does_not_read_shows_it_as_a_gap_but_typescript_d
         .find(|l| l["language"] == "python")
         .unwrap_or_else(|| panic!("{text}"));
     // the five rules that read any file kind are covered; SUP-001 reads Cargo and npm files only
-    assert_eq!(py["covered"], neutral_covered("python"), "{py}");
+    assert_eq!(
+        py["covered"],
+        neutral_covered("python") + python_module_covered(),
+        "{py}"
+    );
     let gaps: Vec<&str> = py["gaps"]
         .as_array()
         .unwrap()

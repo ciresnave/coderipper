@@ -221,6 +221,7 @@ fn is_script(path: &str) -> bool {
         ".mts",
         ".cts",
         ".js",
+        ".jsx",
         ".mjs",
         ".cjs",
         "package.json",
@@ -352,6 +353,20 @@ mod tests {
         let serve = "async fn a() { axum::serve(l, app).await.unwrap(); }\n";
         let handler = "pub async fn wait() { tokio::signal::ctrl_c().await.ok(); }\n";
         assert!(lines(&[CARGO, ("src/main.rs", serve), ("src/stop.rs", handler)]).is_empty());
+    }
+
+    #[test]
+    fn a_shutdown_handler_in_every_javascript_extension_is_looked_for() {
+        for path in [
+            "src/a.js",
+            "src/a.jsx",
+            "src/a.mjs",
+            "src/a.cjs",
+            "src/a.ts",
+        ] {
+            assert!(is_script(path), "{path}");
+        }
+        assert!(!is_script("src/a.py"));
     }
 
     #[test]
